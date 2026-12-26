@@ -1,32 +1,41 @@
 import axios from 'axios';
 
 const API = axios.create({
-baseURL: process.env.NODE_ENV === 'production' ? 'https://gulisani.com/api' : 'http://localhost:5001/api',
+  // The live site and its API share one address. Only local development differs.
+  baseURL: process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:5001/api',
 });
 
 API.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-export const signup = (data) => API.post('/auth/signup', data);
-export const login = (data) => API.post('/auth/login', data);
-export const getListings = (params) => API.get('/listings', { params });
-export const getListing = (id) => API.get(`/listings/${id}`);
-export const createListing = (data) => API.post('/listings', data);
-export const updateListing = (id, data) => API.put(`/listings/${id}`, data);
-export const deleteListing = (id) => API.delete(`/listings/${id}`);
-export const getMyListings = () => API.get('/listings/user/my-listings');
-export const getBumpPricing = () => API.get('/bumps/pricing/list');
-export const purchaseBump = (data) => API.post('/bumps/purchase', data);
-export const getBumpStatus = (listingId) => API.get(`/bumps/status/${listingId}`);
-export const checkContactAccess = () => API.get('/contacts/check-access');
-export const purchaseContactAccess = (data) => API.post('/contacts/purchase', data);
-export const getSellerContact = (listingId) => API.get(`/contacts/listing/${listingId}/seller-contact`);
-export const getMyProfile = () => API.get('/users/profile/me');
-export const updateProfile = (data) => API.put('/users/profile/update', data);
+API.interceptors.response.use((r) => r, (err) => {
+  if (err.response?.status === 401 && localStorage.getItem('token')) window.dispatchEvent(new Event('session-ended'));
+  return Promise.reject(err);
+});
+
+export const errorText = (err) => err.response?.data?.error
+  || (err.response ? 'Something went wrong. Please try again.' : 'No connection. Check your internet and try again.');
+
+// Shrinks a photo on the phone before sending it, to save the seller's data.
+export const shrinkPhoto = async (file) => {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('photo'))), 'image/jpeg', 0.8));
+};
+
+export const uploadPhoto = async (file) => {
+  const blob = await shrinkPhoto(file);
+  return (await API.post('/images', blob, { headers: { 'Content-Type': 'image/jpeg' } })).data;
+};
 
 export default API;

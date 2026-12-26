@@ -1,42 +1,32 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 
 const AuthContext = createContext();
 
+const saved = () => {
+  try { return localStorage.getItem('token') ? JSON.parse(localStorage.getItem('user')) : null; } catch { return null; }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(saved);
 
-  useEffect(() => {
-    const savedToken = localStorage.getItem('token');
-    const savedUser = localStorage.getItem('user');
-    if (savedToken && savedUser) {
-      setToken(savedToken);
-      setUser(JSON.parse(savedUser));
-    }
-    setLoading(false);
-  }, []);
-
-  const loginUser = (userData, userToken) => {
-    setUser(userData);
-    setToken(userToken);
-    localStorage.setItem('token', userToken);
+  const loginUser = (userData, token) => {
+    if (token) localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(userData));
+    setUser(userData);
   };
 
-  const logoutUser = () => {
-    setUser(null);
-    setToken(null);
+  const logoutUser = useCallback(() => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-  };
+    setUser(null);
+  }, []);
 
-  return (
-    <AuthContext.Provider value={{ user, token, loading, loginUser, logoutUser }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  useEffect(() => {
+    window.addEventListener('session-ended', logoutUser);
+    return () => window.removeEventListener('session-ended', logoutUser);
+  }, [logoutUser]);
+
+  return <AuthContext.Provider value={{ user, loginUser, logoutUser }}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => useContext(AuthContext);
-export default AuthContext;

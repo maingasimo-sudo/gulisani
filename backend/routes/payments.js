@@ -1,105 +1,55 @@
 const express = require('express');
-const authMiddleware = require('../middleware/auth');
-const {
-  createPayment,
-  getPaymentById,
-  updatePaymentStatus,
-} = require('../models/queries');
+const crypto = require('crypto');
+const pool = require('../config/db');
+const payments = require('../lib/payments');
+const { requireUser } = require('../middleware/auth');
 
 const router = express.Router();
 
-// CREATE PAYMENT (protected)
-router.post('/initiate', authMiddleware, async (req, res) => {
+router.post('/checkout', requireUser, async (req, res) => {
+  const { feature, plan, listingId } = req.body;
+  const chosen = await payments.priceOf(feature, plan);
+  if (!chosen) return res.status(400).json({ error: 'Please choose a plan' });
+  if (!payments.enabled()) return res.status(503).json({ error: 'Payments are coming soon.' });
+  if (feature === 'bump') {
+    const [[l]] = await pool.query("SELECT seller_id FROM listings WHERE id = ? AND status = 'active'", [listingId]);
+    if (!l || l.seller_id !== req.userId) return res.status(403).json({ error: 'You can only bump your own live ads' });
+  }
+  const txRef = `GUL-${crypto.randomUUID()}`;
+  await pool.query(
+    `INSERT INTO payments (user_id, user_type, feature, amount, currency, subscription_type, payment_method, status, transaction_ref, listing_id)
+     VALUES (?, ?, ?, ?, 'ZMW', ?, 'flutterwave', 'pending', ?, ?)`,
+    [req.userId, feature === 'bump' ? 'seller' : 'buyer', feature, chosen.price, plan, txRef, listingId || null]);
   try {
-    const { feature, amount, subscriptionType } = req.body;
-    const userId = req.userId;
-
-    if (!feature || !amount) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-
-    // Valid features: 'bump' or 'contact_reveal'
-    if (!['bump', 'contact_reveal'].includes(feature)) {
-      return res.status(400).json({ error: 'Invalid feature' });
-    }
-
-    const userType = feature === 'bump' ? 'seller' : 'buyer';
-
-    // Create payment record with 'pending' status
-    const payment = await createPayment(
-      userId,
-      userType,
-      feature,
-      amount,
-      subscriptionType,
-      'pending',
-      'pending'
-    );
-
-    res.status(201).json({
-      message: 'Payment initiated',
-      paymentId: payment.insertId,
-      amount,
-      feature,
-      // In production, you'd integrate with Pesapal/Flutterwave here
-      // and return checkout URL
+    const link = await payments.createCheckout({
+      txRef, amount: chosen.price, user: req.user,
+      title: `${{ bump: 'Bump an ad', contact_reveal: 'Seller contacts', early_access: 'Early access to new ads' }[feature]} for ${chosen.days} days`,
+      redirectUrl: `${process.env.SITE_URL || 'https://gulisani.com'}/payment`,
     });
-  } catch (error) {
-    console.error('Initiate payment error:', error);
-    res.status(500).json({ error: 'Failed to initiate payment' });
+    res.status(201).json({ link });
+  } catch (err) {
+    console.error('Checkout error:', err.message);
+    await pool.query("UPDATE payments SET status = 'failed' WHERE transaction_ref = ?", [txRef]);
+    res.status(502).json({ error: 'We could not start the payment. Please try again.' });
   }
 });
 
-// GET PAYMENT STATUS (protected)
-router.get('/:paymentId', authMiddleware, async (req, res) => {
-  try {
-    const payment = await getPaymentById(req.params.paymentId);
-
-    if (!payment) {
-      return res.status(404).json({ error: 'Payment not found' });
-    }
-
-    // Only allow user to view their own payments
-    if (payment.user_id !== req.userId) {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-
-    res.json({
-      payment: {
-        id: payment.id,
-        status: payment.status,
-        amount: payment.amount,
-        feature: payment.feature,
-        createdAt: payment.created_at,
-        completedAt: payment.completed_at,
-      },
-    });
-  } catch (error) {
-    console.error('Get payment error:', error);
-    res.status(500).json({ error: 'Failed to fetch payment' });
-  }
+// Called by the page the buyer lands on after paying
+router.post('/confirm', requireUser, async (req, res) => {
+  const [[p]] = await pool.query('SELECT user_id, feature, listing_id FROM payments WHERE transaction_ref = ?', [String(req.body.txRef || '')]);
+  if (!p || p.user_id !== req.userId) return res.status(404).json({ error: 'Payment not found' });
+  res.json({ status: await payments.confirm(String(req.body.txRef)), feature: p.feature, listingId: p.listing_id });
 });
 
-// WEBHOOK - Payment Provider Confirmation (for Pesapal/Flutterwave)
-// In production, this would be called by the payment provider
-router.post('/webhook/confirm', async (req, res) => {
-  try {
-    const { paymentId, status, transactionRef } = req.body;
-
-    if (!paymentId || !status) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-
-    // Validate webhook signature in production
-    // For now, just update the payment status
-
-    await updatePaymentStatus(paymentId, status, transactionRef);
-
-    res.json({ message: 'Payment status updated' });
-  } catch (error) {
-    console.error('Webhook error:', error);
-    res.status(500).json({ error: 'Webhook processing failed' });
-  }
+// Called by Flutterwave itself. The message is only a nudge: confirm() always checks with Flutterwave.
+router.post('/webhook', async (req, res) => {
+  const secret = process.env.FLW_WEBHOOK_HASH;
+  const sent = String(req.headers['verif-hash'] || '');
+  const digest = (s) => crypto.createHash('sha256').update(s).digest();
+  if (!secret || !crypto.timingSafeEqual(digest(secret), digest(sent))) return res.status(401).end();
+  const txRef = req.body?.data?.tx_ref || req.body?.txRef;
+  if (txRef) await payments.confirm(String(txRef));
+  res.status(200).end();
 });
 
 module.exports = router;

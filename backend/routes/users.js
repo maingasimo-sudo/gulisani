@@ -1,85 +1,53 @@
 const express = require('express');
-const authMiddleware = require('../middleware/auth');
-const { getUserById, updateUserProfile } = require('../models/queries');
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const pool = require('../config/db');
+const { requireUser, isAdmin } = require('../middleware/auth');
 
 const router = express.Router();
+const str = (v) => (typeof v === 'string' ? v.trim() : '');
 
-// GET MY PROFILE (protected)
-router.get('/profile/me', authMiddleware, async (req, res) => {
-  try {
-    const user = await getUserById(req.userId);
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    res.json({
-      user: {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        fullName: user.full_name,
-        phoneNumber: user.phone_number,
-        profilePicture: user.profile_picture,
-        createdAt: user.created_at,
-      },
-    });
-  } catch (error) {
-    console.error('Get profile error:', error);
-    res.status(500).json({ error: 'Failed to fetch profile' });
-  }
+router.get('/profile/me', requireUser, async (req, res) => {
+  const [[u]] = await pool.query(
+    'SELECT id, username, email, full_name AS fullName, phone_number AS phoneNumber, created_at AS createdAt FROM users WHERE id = ?', [req.userId]);
+  res.json({ user: { ...u, isAdmin: isAdmin(req.user) } });
 });
 
-// UPDATE PROFILE (protected)
-router.put('/profile/update', authMiddleware, async (req, res) => {
+router.put('/profile/update', requireUser, async (req, res) => {
+  const username = str(req.body.username);
+  const phone = str(req.body.phoneNumber);
+  if (username.length < 2 || username.length > 50) return res.status(400).json({ error: 'Your name must be 2 to 50 characters' });
+  if (phone && !/^\+?[\d\s-]{9,18}$/.test(phone)) return res.status(400).json({ error: 'Please enter a valid phone number' });
   try {
-    const { fullName, phoneNumber } = req.body;
-
-    if (!fullName || !phoneNumber) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-
-    await updateUserProfile(req.userId, fullName, phoneNumber);
-
-    const user = await getUserById(req.userId);
-
-    res.json({
-      message: 'Profile updated',
-      user: {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        fullName: user.full_name,
-        phoneNumber: user.phone_number,
-      },
-    });
-  } catch (error) {
-    console.error('Update profile error:', error);
-    res.status(500).json({ error: 'Failed to update profile' });
+    await pool.query('UPDATE users SET username = ?, phone_number = ? WHERE id = ?', [username, phone || null, req.userId]);
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return res.status(400).json({ error: 'That name is already taken' });
+    throw err;
   }
+  res.json({ message: 'Saved' });
 });
 
-// GET PUBLIC SELLER PROFILE
+// Closes the account: ads and photos go, personal details are wiped.
+router.post('/profile/delete', requireUser, async (req, res) => {
+  const [[u]] = await pool.query('SELECT password FROM users WHERE id = ?', [req.userId]);
+  if (!(await bcrypt.compare(String(req.body.password || ''), u.password))) return res.status(400).json({ error: 'Wrong password' });
+  const id = req.userId;
+  await pool.query("UPDATE listings SET status = 'removed', image_url = NULL WHERE seller_id = ?", [id]);
+  await pool.query('DELETE FROM listing_images WHERE user_id = ?', [id]);
+  await pool.query('DELETE FROM property_documents WHERE user_id = ?', [id]);
+  await pool.query('DELETE FROM favourites WHERE user_id = ?', [id]);
+  await pool.query('DELETE FROM password_resets WHERE user_id = ?', [id]);
+  await pool.query(
+    'UPDATE users SET username = ?, email = ?, password = ?, full_name = NULL, phone_number = NULL, profile_picture = NULL, deleted_at = NOW() WHERE id = ?',
+    [`Closed account ${id}`, `closed-${id}-${crypto.randomUUID()}@invalid`, 'closed', id]);
+  res.json({ message: 'Account closed' });
+});
+
 router.get('/:userId/public', async (req, res) => {
-  try {
-    const user = await getUserById(req.params.userId);
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    res.json({
-      seller: {
-        id: user.id,
-        username: user.username,
-        fullName: user.full_name,
-        profilePicture: user.profile_picture,
-      },
-    });
-  } catch (error) {
-    console.error('Get seller profile error:', error);
-    res.status(500).json({ error: 'Failed to fetch seller profile' });
-  }
+  const [[u]] = await pool.query(
+    'SELECT id, username, created_at AS createdAt FROM users WHERE id = ? AND deleted_at IS NULL', [req.params.userId]);
+  if (!u) return res.status(404).json({ error: 'Seller not found' });
+  res.json({ seller: u });
 });
 
 module.exports = router;

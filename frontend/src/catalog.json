@@ -1,0 +1,499 @@
+{
+ "categories": [
+  {
+   "key": "vehicles",
+   "name": "Cars & Vehicles",
+   "icon": "car",
+   "subs": [
+    "Cars",
+    "Motorbikes",
+    "Trucks & Vans",
+    "Minibuses & Buses",
+    "Farm Machinery",
+    "Parts & Accessories"
+   ]
+  },
+  {
+   "key": "property",
+   "name": "Property",
+   "icon": "home",
+   "subs": [
+    "Houses to Rent",
+    "Houses for Sale",
+    "Rooms & Boarding Houses",
+    "Plots & Land",
+    "Shops & Offices",
+    "Short Stays"
+   ]
+  },
+  {
+   "key": "electronics",
+   "name": "Phones & Electronics",
+   "icon": "phone",
+   "subs": [
+    "Phones",
+    "Computers & Tablets",
+    "TV & Audio",
+    "Gaming",
+    "Solar & Power",
+    "Accessories"
+   ]
+  },
+  {
+   "key": "furniture",
+   "name": "Home & Furniture",
+   "icon": "sofa",
+   "subs": [
+    "Sofas & Chairs",
+    "Beds & Mattresses",
+    "Tables & Desks",
+    "Appliances",
+    "Kitchenware",
+    "Garden & Outdoor"
+   ]
+  },
+  {
+   "key": "fashion",
+   "name": "Fashion & Beauty",
+   "icon": "shirt",
+   "subs": [
+    "Women's Clothing",
+    "Men's Clothing",
+    "Children & Baby",
+    "Shoes",
+    "Bags & Jewellery",
+    "Hair & Beauty"
+   ]
+  },
+  {
+   "key": "jobs",
+   "name": "Jobs",
+   "icon": "case",
+   "subs": [
+    "Full Time",
+    "Part Time",
+    "Casual & Piecework",
+    "Domestic Work",
+    "Driving",
+    "Internships"
+   ]
+  },
+  {
+   "key": "services",
+   "name": "Services",
+   "icon": "tool",
+   "subs": [
+    "Building & Repairs",
+    "Transport & Removals",
+    "Tutoring & Lessons",
+    "Events & Catering",
+    "Business & IT",
+    "Health & Beauty"
+   ]
+  },
+  {
+   "key": "other",
+   "name": "Everything Else",
+   "icon": "grid",
+   "subs": [
+    "Farming & Livestock",
+    "Pets",
+    "Books & Music",
+    "Sports & Leisure",
+    "Tools & Equipment",
+    "Miscellaneous"
+   ]
+  }
+ ],
+ "provinces": [
+  {
+   "name": "Lusaka Province",
+   "towns": [
+    "Lusaka",
+    "Chilanga",
+    "Chongwe",
+    "Kafue",
+    "Luangwa",
+    "Rufunsa"
+   ]
+  },
+  {
+   "name": "Copperbelt",
+   "towns": [
+    "Ndola",
+    "Kitwe",
+    "Chingola",
+    "Mufulira",
+    "Luanshya",
+    "Kalulushi",
+    "Chililabombwe",
+    "Chambishi",
+    "Masaiti",
+    "Mpongwe"
+   ]
+  },
+  {
+   "name": "Central",
+   "towns": [
+    "Kabwe",
+    "Kapiri Mposhi",
+    "Mkushi",
+    "Mumbwa",
+    "Serenje",
+    "Chibombo",
+    "Chisamba"
+   ]
+  },
+  {
+   "name": "Southern",
+   "towns": [
+    "Livingstone",
+    "Choma",
+    "Mazabuka",
+    "Monze",
+    "Kalomo",
+    "Siavonga",
+    "Namwala",
+    "Sinazongwe",
+    "Gwembe"
+   ]
+  },
+  {
+   "name": "Eastern",
+   "towns": [
+    "Chipata",
+    "Petauke",
+    "Katete",
+    "Lundazi",
+    "Nyimba",
+    "Chadiza",
+    "Mambwe"
+   ]
+  },
+  {
+   "name": "Northern",
+   "towns": [
+    "Kasama",
+    "Mbala",
+    "Mpulungu",
+    "Luwingu",
+    "Mporokoso"
+   ]
+  },
+  {
+   "name": "Muchinga",
+   "towns": [
+    "Chinsali",
+    "Mpika",
+    "Nakonde",
+    "Isoka"
+   ]
+  },
+  {
+   "name": "Luapula",
+   "towns": [
+    "Mansa",
+    "Samfya",
+    "Nchelenge",
+    "Kawambwa",
+    "Mwense"
+   ]
+  },
+  {
+   "name": "North-Western",
+   "towns": [
+    "Solwezi",
+    "Kalumbila",
+    "Kasempa",
+    "Mwinilunga",
+    "Zambezi",
+    "Kabompo",
+    "Mufumbwe"
+   ]
+  },
+  {
+   "name": "Western",
+   "towns": [
+    "Mongu",
+    "Senanga",
+    "Kaoma",
+    "Sesheke",
+    "Kalabo",
+    "Lukulu"
+   ]
+  }
+ ],
+ "coords": {
+  "Lusaka": [
+   -15.417,
+   28.283
+  ],
+  "Chilanga": [
+   -15.557,
+   28.272
+  ],
+  "Chongwe": [
+   -15.329,
+   28.682
+  ],
+  "Kafue": [
+   -15.769,
+   28.181
+  ],
+  "Luangwa": [
+   -15.617,
+   30.417
+  ],
+  "Rufunsa": [
+   -15.083,
+   29.633
+  ],
+  "Ndola": [
+   -12.968,
+   28.637
+  ],
+  "Kitwe": [
+   -12.802,
+   28.213
+  ],
+  "Chingola": [
+   -12.529,
+   27.883
+  ],
+  "Mufulira": [
+   -12.55,
+   28.241
+  ],
+  "Luanshya": [
+   -13.137,
+   28.417
+  ],
+  "Kalulushi": [
+   -12.842,
+   28.095
+  ],
+  "Chililabombwe": [
+   -12.365,
+   27.823
+  ],
+  "Chambishi": [
+   -12.633,
+   28.054
+  ],
+  "Masaiti": [
+   -13.267,
+   28.417
+  ],
+  "Mpongwe": [
+   -13.509,
+   28.155
+  ],
+  "Kabwe": [
+   -14.447,
+   28.446
+  ],
+  "Kapiri Mposhi": [
+   -13.971,
+   28.67
+  ],
+  "Mkushi": [
+   -13.62,
+   29.394
+  ],
+  "Mumbwa": [
+   -14.983,
+   27.062
+  ],
+  "Serenje": [
+   -13.233,
+   30.235
+  ],
+  "Chibombo": [
+   -14.657,
+   28.091
+  ],
+  "Chisamba": [
+   -14.983,
+   28.383
+  ],
+  "Livingstone": [
+   -17.842,
+   25.854
+  ],
+  "Choma": [
+   -16.809,
+   26.987
+  ],
+  "Mazabuka": [
+   -15.856,
+   27.748
+  ],
+  "Monze": [
+   -16.283,
+   27.483
+  ],
+  "Kalomo": [
+   -17.029,
+   26.485
+  ],
+  "Siavonga": [
+   -16.538,
+   28.709
+  ],
+  "Namwala": [
+   -15.75,
+   26.438
+  ],
+  "Sinazongwe": [
+   -17.261,
+   27.462
+  ],
+  "Gwembe": [
+   -16.498,
+   27.607
+  ],
+  "Chipata": [
+   -13.633,
+   32.65
+  ],
+  "Petauke": [
+   -14.243,
+   31.32
+  ],
+  "Katete": [
+   -14.06,
+   32.043
+  ],
+  "Lundazi": [
+   -12.293,
+   33.178
+  ],
+  "Nyimba": [
+   -14.557,
+   30.815
+  ],
+  "Chadiza": [
+   -14.068,
+   32.439
+  ],
+  "Mambwe": [
+   -13.217,
+   31.933
+  ],
+  "Kasama": [
+   -10.213,
+   31.181
+  ],
+  "Mbala": [
+   -8.84,
+   31.366
+  ],
+  "Mpulungu": [
+   -8.762,
+   31.114
+  ],
+  "Luwingu": [
+   -10.262,
+   29.927
+  ],
+  "Mporokoso": [
+   -9.373,
+   30.125
+  ],
+  "Chinsali": [
+   -10.541,
+   32.082
+  ],
+  "Mpika": [
+   -11.834,
+   31.453
+  ],
+  "Nakonde": [
+   -9.327,
+   32.758
+  ],
+  "Isoka": [
+   -10.161,
+   32.634
+  ],
+  "Mansa": [
+   -11.2,
+   28.894
+  ],
+  "Samfya": [
+   -11.365,
+   29.556
+  ],
+  "Nchelenge": [
+   -9.345,
+   28.734
+  ],
+  "Kawambwa": [
+   -9.792,
+   29.079
+  ],
+  "Mwense": [
+   -10.384,
+   28.698
+  ],
+  "Solwezi": [
+   -12.169,
+   26.389
+  ],
+  "Kalumbila": [
+   -12.255,
+   25.31
+  ],
+  "Kasempa": [
+   -13.458,
+   25.834
+  ],
+  "Mwinilunga": [
+   -11.736,
+   24.429
+  ],
+  "Zambezi": [
+   -13.543,
+   23.105
+  ],
+  "Kabompo": [
+   -13.593,
+   24.201
+  ],
+  "Mufumbwe": [
+   -13.683,
+   24.8
+  ],
+  "Mongu": [
+   -15.248,
+   23.127
+  ],
+  "Senanga": [
+   -16.117,
+   23.267
+  ],
+  "Kaoma": [
+   -14.783,
+   24.8
+  ],
+  "Sesheke": [
+   -17.476,
+   24.297
+  ],
+  "Kalabo": [
+   -14.97,
+   22.681
+  ],
+  "Lukulu": [
+   -14.37,
+   23.242
+  ]
+ },
+ "proofTypes": [
+  "Certificate of title",
+  "Lease or tenancy agreement",
+  "Letter of authority from the owner",
+  "Customary landholding certificate or chief's letter",
+  "Offer letter or council document"
+ ]
+}

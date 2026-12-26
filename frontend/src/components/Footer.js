@@ -1,59 +1,18 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { useSite } from '../context/SiteContext';
 
 const Footer = () => {
-  const { t } = useTranslation();
-
+  const { updated, supportEmail } = useSite();
   return (
-    <footer style={styles.footer}>
-      <div style={styles.content}>
-        <div style={styles.section}>
-          <h3 style={styles.heading}>🛒 {t('appName')}</h3>
-          <p style={styles.tagline}>{t('tagline')}</p>
-        </div>
-        <div style={styles.section}>
-          <p style={styles.copy}>© 2026 Gulisani. All rights reserved.</p>
-          <p style={styles.copy}>Made with ❤️ for Zambia 🇿🇲</p>
-        </div>
-      </div>
-    </footer>
+    <footer className="footer"><div className="wrap">
+      <nav aria-label="Help">
+        <Link to="/safety">Stay safe</Link><Link to="/terms">Terms</Link><Link to="/privacy">Privacy</Link>
+        {supportEmail && <a href={`mailto:${supportEmail}`}>Contact us</a>}
+      </nav>
+      <p>© {new Date().getFullYear()} Gulisani. Gulisani means “you sell” in Nyanja.</p>
+      {updated && <p>Converted prices are estimates. <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a></p>}
+    </div></footer>
   );
 };
-
-const styles = {
-  footer: {
-    backgroundColor: '#0D47A1',
-    color: 'white',
-    marginTop: '40px',
-    padding: '30px 20px',
-  },
-  content: {
-    maxWidth: '1200px',
-    margin: '0 auto',
-    display: 'flex',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: '20px',
-  },
-  section: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-  },
-  heading: {
-    margin: 0,
-    fontSize: '20px',
-  },
-  tagline: {
-    margin: 0,
-    fontSize: '14px',
-    color: 'rgba(255,255,255,0.8)',
-  },
-  copy: {
-    margin: 0,
-    fontSize: '13px',
-    color: 'rgba(255,255,255,0.7)',
-  },
-};
-
 export default Footer;
