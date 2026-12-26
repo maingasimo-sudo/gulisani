@@ -24,7 +24,8 @@ const render = ({ title, description, url, image, noindex, data, body = '' }) =>
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}">`,
     noindex ? '<meta name="robots" content="noindex, follow">' : `<link rel="canonical" href="${esc(site() + url)}">`,
-    process.env.GOOGLE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_VERIFICATION)}">` : '',
+    // Proves to Google Search Console that Mainga owns the site. Public, not a secret. Do not remove.
+    '<meta name="google-site-verification" content="9OPJHYTJqkggAx7fV7_4k98UeH_wCLZuWjYamU5ABzQ">',
     '<meta property="og:site_name" content="Gulisani">',
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
