@@ -23,7 +23,7 @@ const locked = (page) => <NeedLogin>{page}</NeedLogin>;
 
 const ScrollUp = () => {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); if (!pathname.startsWith('/listing/')) document.title = 'Gulisani | Buy and sell in Zambia'; }, [pathname]);
+  useEffect(() => { window.scrollTo(0, 0); if (!/^\/(listing|browse)/.test(pathname)) document.title = 'Gulisani | Buy and sell in Zambia'; }, [pathname]);
   return null;
 };
 

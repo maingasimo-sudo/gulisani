@@ -54,6 +54,7 @@ const Browse = () => {
 
   const category = catalog.categories.find((c) => c.key === get('category'));
   const title = get('search') ? `“${get('search')}”` : get('subcategory') || (category ? category.name : 'All ads');
+  useEffect(() => { document.title = `${title} in ${get('location') || 'Zambia'} | Gulisani`; });
   const filters = ['category', 'subcategory', 'location', 'condition', 'minPrice', 'maxPrice', 'photos'].filter((k) => get(k));
 
   return (

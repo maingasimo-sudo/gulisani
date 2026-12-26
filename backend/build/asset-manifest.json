@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/static/css/main.6c55b369.css",
-    "main.js": "/static/js/main.8de33284.js",
+    "main.js": "/static/js/main.c7f18576.js",
     "static/js/965.f2bf117c.chunk.js": "/static/js/965.f2bf117c.chunk.js",
     "static/media/figtree-latin-wght-normal.woff2": "/static/media/figtree-latin-wght-normal.1514d94d9b412bedcae6.woff2",
     "static/media/figtree-latin-ext-wght-normal.woff2": "/static/media/figtree-latin-ext-wght-normal.93d0fa6f8bebfa012cb9.woff2",
@@ -10,6 +10,6 @@
   },
   "entrypoints": [
     "static/css/main.6c55b369.css",
-    "static/js/main.8de33284.js"
+    "static/js/main.c7f18576.js"
   ]
 }

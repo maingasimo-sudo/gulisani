@@ -1,6 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const fs = require('fs');
 const path = require('path');
 require('dotenv').config({ quiet: true });
 
@@ -10,6 +9,7 @@ const getRates = require('./lib/rates');
 const { getSettings } = require('./lib/settings');
 const payments = require('./lib/payments');
 const mailer = require('./lib/mailer');
+const seo = require('./lib/seo');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -67,30 +67,24 @@ app.use('/static', express.static(path.join(build, 'static'), { immutable: true,
 app.use('/static', (req, res) => res.status(404).end());
 app.use(express.static(build, { index: false }));
 
-const page = () => fs.readFileSync(path.join(build, 'index.html'), 'utf8');
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-// Gives shared ad links a proper title, price and photo on WhatsApp and Facebook.
-app.get('/listing/:id', async (req, res) => {
-  let html = page();
+// Pages, with what search engines and WhatsApp previews need already in them
+const show = (make) => async (req, res) => {
   res.set('Cache-Control', 'no-cache');
   try {
-    const [[l]] = await pool.query("SELECT title, description, price, price_type, pay_period, employer, category, image_url, location FROM listings WHERE id = ? AND status IN ('active', 'sold')", [req.params.id]);
-    if (!l) return res.status(404).send(html);
-    const site = process.env.SITE_URL || 'https://gulisani.com';
-    const price = l.category === 'jobs' && l.price_type === 'contact' ? l.employer || 'Job'
-      : { free: 'Free', contact: 'Contact for price' }[l.price_type] || `K${Number(l.price).toLocaleString('en-GB')}${l.pay_period ? ` ${l.pay_period === 'hour' ? 'an' : 'a'} ${l.pay_period}` : ''}`;
-    const title = esc(`${l.title} - ${price} | Gulisani`);
-    const desc = esc(`${l.location || 'Zambia'}. ${(l.description || '').slice(0, 150)}`);
-    const image = l.image_url?.startsWith('/') ? `<meta property="og:image" content="${esc(site + l.image_url)}">` : '';
-    html = html.replace(/<title>.*?<\/title>/, () => `<title>${title}</title>`)
-      .replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">${image}`);
+    await prepare();
+    const html = await make(req);
+    if (html) return res.send(html);
+    return res.status(404).send(seo.other('/gone').html);
   } catch (err) {
-    console.error('Share preview failed:', err.message);
+    console.error('Page details unavailable:', err.message);
+    return res.status(503).send(seo.other('/').html); // the site still opens and explains the problem
   }
-  res.send(html);
-});
-app.use((req, res) => res.set('Cache-Control', 'no-cache').send(page()));
+};
+app.get('/sitemap.xml', async (req, res) => { await prepare(); res.type('application/xml').send(await seo.sitemap()); });
+app.get('/', show(() => seo.home()));
+app.get('/browse', show((req) => seo.browse(req.query)));
+app.get('/listing/:id', show((req) => seo.listing(req.params.id)));
+app.use((req, res) => { const { status, html } = seo.other(req.path); res.status(status).set('Cache-Control', 'no-cache').send(html); });
 
 app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That file is too large' });

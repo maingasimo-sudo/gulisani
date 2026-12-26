@@ -245,6 +245,18 @@ test('gulisani', async (t) => {
     const { data } = await call('GET', `/listing/${id}`);
     assert.ok(data.includes('og:title') && !data.includes('<script>x'));
     assert.equal((await call('GET', '/browse')).status, 200);
+    assert.equal((await call('GET', '/no-such-page')).status, 404);
+    assert.equal((await call('GET', '/listing/99999')).status, 404);
+    assert.ok((await call('GET', '/admin')).data.includes('noindex'));
+    assert.ok((await call('GET', '/browse?search=x')).data.includes('noindex'));
+    const cars = (await call('GET', '/browse?category=vehicles')).data;
+    assert.ok(cars.includes('<title>Cars &amp; Vehicles for sale in Zambia | Gulisani</title>') && !cars.includes('noindex') && cars.includes(`/listing/${id}`));
+    const map = await call('GET', '/sitemap.xml');
+    assert.match(map.headers.get('content-type'), /xml/); assert.ok(map.data.includes(`/listing/${id}<`) && map.data.includes('category=vehicles'));
+    const jobId = (await call('POST', '/api/listings', { token: seller, body: { title: 'Driver', category: 'jobs', subcategory: 'Full Time', description: 'Clean licence </script> needed', location: 'Kitwe', employer: 'Zed Traders', workMode: 'In-person', price: 4000, payPeriod: 'month' } })).data.listingId;
+    const jobPage = (await call('GET', `/listing/${jobId}`)).data;
+    const ld = JSON.parse(jobPage.match(/ld\+json">(.*?)<\/script>/)[1]);
+    assert.equal(ld['@type'], 'JobPosting'); assert.equal(ld.baseSalary.value.unitText, 'MONTH'); assert.equal(ld.jobLocation.address.addressCountry, 'ZM');
     assert.equal((await call('GET', '/api/nope')).status, 404);
     assert.equal((await call('GET', '/api/config')).data.rates.USD, 0.044);
   });
