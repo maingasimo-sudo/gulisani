@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../config/db');
 const catalog = require('../config/catalog.json');
+const mailer = require('../lib/mailer');
 const payments = require('../lib/payments');
 const { getSettings } = require('../lib/settings');
 const { requireUser, optionalUser, isAdmin } = require('../middleware/auth');
@@ -10,8 +11,8 @@ const MAX_IMAGES = 8;
 const PAGE = 24;
 const BUMPED = `EXISTS (SELECT 1 FROM bump_subscriptions b WHERE b.listing_id = l.id AND b.status = 'active' AND b.expiry_date > NOW())`;
 const CARD = `l.id, l.seller_id, l.title, l.description, l.category, l.subcategory, l.item_condition, l.price, l.price_type,
-  l.image_url, l.location, l.area, l.status, l.created_at, ${BUMPED} AS isBumped,
-  (SELECT COUNT(*) FROM listing_images i WHERE i.listing_id = l.id) AS imageCount`;
+  l.image_url, l.location, l.area, l.employer, l.work_mode, l.pay_period, l.status, l.created_at, ${BUMPED} AS isBumped,
+  (SELECT COUNT(*) FROM listing_images i WHERE i.listing_id = l.id AND i.mime LIKE 'image/%') AS imageCount`;
 const card = (l) => ({ ...l, isBumped: !!l.isBumped, description: (l.description || '').slice(0, 200) });
 const like = (s) => `%${s.replace(/[\\%_]/g, '\\$&')}%`;
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -42,7 +43,19 @@ const validate = (b) => {
     price_type: ['fixed', 'negotiable', 'free', 'contact'].includes(b.priceType) ? b.priceType : 'fixed',
     location: str(b.location), area: str(b.area).slice(0, 100) || null,
   };
-  if (v.title.length < 3 || v.title.length > 100) return { error: 'The title must be 3 to 100 characters' };
+  const job = v.category === 'jobs';
+  Object.assign(v, { employer: null, work_mode: null, address: null, pay_period: null });
+  if (job) {
+    v.employer = str(b.employer).slice(0, 100);
+    v.work_mode = b.workMode;
+    v.address = str(b.address).slice(0, 200) || null;
+    // Pay is optional. Without it the ad says "Pay not stated".
+    v.price_type = Number(b.price) > 0 ? 'fixed' : 'contact';
+    v.pay_period = v.price_type === 'fixed' && catalog.payPeriods.includes(b.payPeriod) ? b.payPeriod : null;
+  }
+  if (v.title.length < 3 || v.title.length > 100) return { error: `The ${job ? 'role' : 'title'} must be 3 to 100 characters` };
+  if (job && !v.employer) return { error: 'Please add the employer name' };
+  if (job && !catalog.workModes.includes(v.work_mode)) return { error: 'Please choose in-person, hybrid or remote' };
   if (!cat) return { error: 'Please choose a category' };
   if (v.description.length < 10 || v.description.length > 5000) return { error: 'Please write a description of at least 10 characters' };
   if (!catalog.provinces.some((p) => p.towns.includes(v.location))) return { error: 'Please choose a town' };
@@ -61,12 +74,18 @@ const validate = (b) => {
 const saveImages = async (listingId, userId, ids) => {
   const wanted = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter(Number.isInteger))].slice(0, MAX_IMAGES);
   await pool.query(`DELETE FROM listing_images WHERE listing_id = ?${wanted.length ? ' AND id NOT IN (?)' : ''}`, [listingId, wanted]);
+  // PDFs belong on job ads only.
+  const [[{ category }]] = await pool.query('SELECT category FROM listings WHERE id = ?', [listingId]);
   let first = null;
   for (const [i, id] of wanted.entries()) {
     const [r] = await pool.query(
-      'UPDATE listing_images SET listing_id = ?, position = ? WHERE id = ? AND user_id = ? AND (listing_id IS NULL OR listing_id = ?)',
+      `UPDATE listing_images SET listing_id = ?, position = ? WHERE id = ? AND user_id = ? AND (listing_id IS NULL OR listing_id = ?)
+       ${category === 'jobs' ? '' : "AND mime LIKE 'image/%'"}`,
       [listingId, i, id, userId, listingId]);
-    if (r.affectedRows && !first) first = `/api/images/${id}`;
+    if (r.affectedRows && !first) {
+      const [[file]] = await pool.query('SELECT mime FROM listing_images WHERE id = ?', [id]);
+      if (file.mime.startsWith('image/')) first = `/api/images/${id}`;
+    }
   }
   await pool.query('UPDATE listings SET image_url = ? WHERE id = ?', [first, listingId]);
 };
@@ -101,7 +120,7 @@ router.get('/', optionalUser, async (req, res) => {
   const args = [];
   const add = (sql, ...a) => { where.push(sql); args.push(...a); };
   for (const word of str(q.search).split(/\s+/).filter(Boolean).slice(0, 6)) {
-    add('(l.title LIKE ? OR l.description LIKE ? OR l.subcategory LIKE ?)', like(word), like(word), like(word));
+    add('(l.title LIKE ? OR l.description LIKE ? OR l.subcategory LIKE ? OR l.employer LIKE ?)', like(word), like(word), like(word), like(word));
   }
   if (str(q.category)) add('l.category = ?', str(q.category));
   if (str(q.subcategory)) add('l.subcategory = ?', str(q.subcategory));
@@ -176,7 +195,8 @@ router.get('/:id', optionalUser, async (req, res) => {
   const mine = l && (l.seller_id === req.userId || isAdmin(req.user));
   if (!l || (!['active', 'sold'].includes(l.status) && !mine)) return res.status(404).json({ error: 'Ad not found' });
   if (!mine) { delete l.proof_type; delete l.review_note; }
-  const [images] = await pool.query('SELECT id FROM listing_images WHERE listing_id = ? ORDER BY position', [l.id]);
+  const [files] = await pool.query('SELECT id, mime, filename FROM listing_images WHERE listing_id = ? ORDER BY position', [l.id]);
+  const images = files.filter((f) => f.mime.startsWith('image/'));
   let isFavourite = false;
   if (req.userId) {
     const [f] = await pool.query('SELECT 1 FROM favourites WHERE user_id = ? AND listing_id = ?', [req.userId, l.id]);
@@ -187,7 +207,7 @@ router.get('/:id', optionalUser, async (req, res) => {
     await pool.query('UPDATE listings SET views = views + 1, updated_at = updated_at WHERE id = ?', [l.id]);
   }
   res.json({ listing: { ...l, isBumped: !!l.isBumped, sellerHasPhone: !!l.sellerHasPhone, isFavourite,
-    imageIds: images.map((i) => i.id),
+    files: files.map((f) => ({ ...f, url: `/api/images/${f.id}` })),
     images: images.length ? images.map((i) => `/api/images/${i.id}`) : (l.image_url ? [l.image_url] : []) } });
 });
 
@@ -201,7 +221,10 @@ router.post('/', requireUser, async (req, res) => {
   if (recent >= 30) return res.status(429).json({ error: 'You have posted 30 ads today. Please try again tomorrow.' });
   const [r] = await pool.query('INSERT INTO listings SET ?, listing_order = NOW()', [{ ...v, seller_id: req.userId, status: property ? 'pending' : 'active' }]);
   await saveImages(r.insertId, req.userId, req.body.imageIds);
-  if (property) await saveDocuments(r.insertId, req.userId, req.body.documentIds);
+  if (property) {
+    await saveDocuments(r.insertId, req.userId, req.body.documentIds);
+    mailer.tellOwners('A property ad needs your approval', `"${v.title}" is waiting for approval.\n\n${process.env.SITE_URL || 'https://gulisani.com'}/admin/property`);
+  }
   res.status(201).json({ listingId: r.insertId, status: property ? 'pending' : 'active' });
 });
 

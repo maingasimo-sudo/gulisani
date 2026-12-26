@@ -34,8 +34,8 @@ export const shrinkPhoto = async (file) => {
 };
 
 export const uploadPhoto = async (file) => {
-  const blob = await shrinkPhoto(file);
-  return (await API.post('/images', blob, { headers: { 'Content-Type': 'image/jpeg' } })).data;
+  const body = file.type === 'application/pdf' ? file : await shrinkPhoto(file);
+  return (await API.post('/images', body, { params: { name: file.name }, headers: { 'Content-Type': body.type } })).data;
 };
 
 export default API;

@@ -75,10 +75,11 @@ app.get('/listing/:id', async (req, res) => {
   let html = page();
   res.set('Cache-Control', 'no-cache');
   try {
-    const [[l]] = await pool.query("SELECT title, description, price, price_type, image_url, location FROM listings WHERE id = ? AND status IN ('active', 'sold')", [req.params.id]);
+    const [[l]] = await pool.query("SELECT title, description, price, price_type, pay_period, employer, category, image_url, location FROM listings WHERE id = ? AND status IN ('active', 'sold')", [req.params.id]);
     if (!l) return res.status(404).send(html);
     const site = process.env.SITE_URL || 'https://gulisani.com';
-    const price = { free: 'Free', contact: 'Contact for price' }[l.price_type] || `K${Number(l.price).toLocaleString('en-GB')}`;
+    const price = l.category === 'jobs' && l.price_type === 'contact' ? l.employer || 'Job'
+      : { free: 'Free', contact: 'Contact for price' }[l.price_type] || `K${Number(l.price).toLocaleString('en-GB')}${l.pay_period ? ` ${l.pay_period === 'hour' ? 'an' : 'a'} ${l.pay_period}` : ''}`;
     const title = esc(`${l.title} - ${price} | Gulisani`);
     const desc = esc(`${l.location || 'Zambia'}. ${(l.description || '').slice(0, 150)}`);
     const image = l.image_url?.startsWith('/') ? `<meta property="og:image" content="${esc(site + l.image_url)}">` : '';

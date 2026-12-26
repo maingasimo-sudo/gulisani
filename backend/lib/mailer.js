@@ -20,4 +20,8 @@ const send = async (to, subject, text) => {
   }
 };
 
-module.exports = { enabled, send };
+const tellOwners = (subject, text) => {
+  for (const to of (process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim()).filter(Boolean)) send(to, subject, text);
+};
+
+module.exports = { enabled, send, tellOwners };

@@ -30,11 +30,11 @@ export const usePrice = () => {
   const { rates, currency } = useSite();
   return (item) => {
     if (item.price_type === 'free') return { main: 'Free' };
-    if (item.price_type === 'contact') return { main: 'Contact for price' };
+    if (item.price_type === 'contact') return { main: item.category === 'jobs' ? 'Pay not stated' : 'Contact for price' };
     const rate = rates[currency];
     const converted = rate && item.price * rate;
     return {
-      main: kwacha(item.price),
+      main: kwacha(item.price) + (item.pay_period ? ` ${item.pay_period === 'hour' ? 'an' : 'a'} ${item.pay_period}` : ''),
       other: rate ? `about ${CURRENCIES[currency][1]}${converted.toLocaleString('en-GB', { maximumFractionDigits: converted < 100 ? 2 : 0 })}` : null,
     };
   };

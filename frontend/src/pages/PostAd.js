@@ -6,7 +6,7 @@ import Icon from '../components/Icon';
 import LocationSelect from '../components/LocationSelect';
 import { ErrorNote, Field, Loading } from '../components/Common';
 
-const BLANK = { title: '', description: '', category: '', subcategory: '', condition: '', priceType: 'fixed', price: '', location: '', area: '', proofType: '' };
+const BLANK = { title: '', description: '', category: '', subcategory: '', condition: '', priceType: 'fixed', price: '', location: '', area: '', proofType: '', employer: '', payPeriod: 'month', workMode: '', address: '' };
 const MAX = 8;
 
 const PostAd = () => {
@@ -22,8 +22,9 @@ const PostAd = () => {
     if (!id) return;
     API.get(`/listings/${id}`).then(({ data: { listing: l } }) => {
       setForm({ title: l.title, description: l.description || '', category: l.category, subcategory: l.subcategory || '', condition: l.item_condition || '',
-        priceType: l.price_type, price: Number(l.price) || '', location: catalog.coords[l.location] ? l.location : '', area: l.area || '', proofType: l.proof_type || '' });
-      setPhotos(l.imageIds.map((i) => ({ id: i, url: `/api/images/${i}` })));
+        priceType: l.price_type, price: Number(l.price) || '', location: catalog.coords[l.location] ? l.location : '', area: l.area || '', proofType: l.proof_type || '',
+        employer: l.employer || '', payPeriod: l.pay_period || 'month', workMode: l.work_mode || '', address: l.address || '' });
+      setPhotos(l.files);
     }).catch((e) => setError(errorText(e)));
   }, [id]);
 
@@ -31,6 +32,9 @@ const PostAd = () => {
   const set = (changes) => setForm({ ...form, ...changes });
   const category = catalog.categories.find((c) => c.key === form.category);
   const property = form.category === 'property';
+  const job = form.category === 'jobs';
+  const listing = job || form.category === 'services'; // nothing is being sold
+  const isPdf = (f) => f.mime === 'application/pdf';
   const noCondition = ['property', 'jobs', 'services'].includes(form.category);
   const needsPrice = ['fixed', 'negotiable'].includes(form.priceType);
 
@@ -39,9 +43,10 @@ const PostAd = () => {
     e.target.value = '';
     setError('');
     for (const [i, file] of files.entries()) {
-      setBusy(`Adding photo ${i + 1} of ${files.length}…`);
+      setBusy(`Adding file ${i + 1} of ${files.length}…`);
       try { const p = await uploadPhoto(file); setPhotos((old) => [...old, p]); } catch (err) {
-        setError(err.response || err.request ? errorText(err) : 'We could not open that photo. Please try a JPG or PNG.');
+        if (err.response?.status === 413) setError('That file is over 5 MB. Please use a smaller one.');
+        else setError(err.response || err.request ? errorText(err) : 'We could not open that photo. Please try a JPG or PNG.');
       }
     }
     setBusy('');
@@ -77,38 +82,46 @@ const PostAd = () => {
       <h1>{id ? 'Edit your ad' : 'Post an ad'}</h1>
       <form className="panel form" onSubmit={submit}>
         <Field label="Category">
-          <select required value={form.category} disabled={!!id && property} onChange={(e) => set({ category: e.target.value, subcategory: '', condition: '' })}>
+          <select required value={form.category} disabled={!!id && property} onChange={(e) => { if (e.target.value !== 'jobs') setPhotos(photos.filter((f) => !isPdf(f))); set({ category: e.target.value, subcategory: '', condition: '', price: '', priceType: 'fixed' }); }}>
             <option value="" disabled>Choose a category</option>{catalog.categories.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
           </select>
         </Field>
-        {category && <Field label="Type">
+        {category && <Field label={job ? 'Contract type' : 'Type'}>
           <select required value={form.subcategory} onChange={(e) => set({ subcategory: e.target.value })}><option value="" disabled>Choose a type</option>{category.subs.map((s) => <option key={s}>{s}</option>)}</select>
         </Field>}
-        <Field label="Title"><input required minLength="3" maxLength="100" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder={property ? 'e.g. 3 bedroom house in Woodlands' : 'e.g. Toyota Corolla 2012, automatic'} /></Field>
+        <Field label={job ? 'Role' : 'Title'}><input required minLength="3" maxLength="100" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder={{ property: 'e.g. 3 bedroom house in Woodlands', jobs: 'e.g. Accounts Assistant', services: 'e.g. House painting and repairs' }[form.category] || 'e.g. Toyota Corolla 2012, automatic'} /></Field>
+        {job && <Field label="Employer name"><input required maxLength="100" value={form.employer} onChange={(e) => set({ employer: e.target.value })} /></Field>}
 
-        <fieldset><legend>Photos</legend><small>Up to {MAX}. The first one is shown in searches.</small>
+        <fieldset><legend>{job ? 'File/Photos' : 'Photos'}</legend><small>{job ? `PDF, JPEG or PNG. Up to ${MAX}.` : `Up to ${MAX}. The first one is shown in searches.`}</small>
           <div className="photo-grid">
             {photos.map((p, i) => (
-              <div key={p.id}><img src={p.url} alt={`${i + 1}`} />
-                {i === 0 ? <span className="tag dark">Main photo</span> : <button type="button" className="make-main" onClick={() => setPhotos([p, ...photos.filter((x) => x !== p)])}>Make main</button>}
-                <button type="button" className="icon-btn remove" onClick={() => setPhotos(photos.filter((x) => x !== p))} aria-label={`Remove photo ${i + 1}`}><Icon name="close" size={16} /></button></div>
+              <div key={p.id}>{isPdf(p) ? <span className="pdf"><Icon name="file" size={30} />{p.filename}</span> : <img src={p.url} alt={`${i + 1}`} />}
+                {isPdf(p) || (job && photos.filter((x) => !isPdf(x)).length < 2) ? null : p === photos.find((x) => !isPdf(x)) ? <span className="tag dark">Main photo</span> : <button type="button" className="make-main" onClick={() => setPhotos([p, ...photos.filter((x) => x !== p)])}>Make main</button>}
+                <button type="button" className="icon-btn remove" onClick={() => setPhotos(photos.filter((x) => x !== p))} aria-label={`Remove file ${i + 1}`}><Icon name="close" size={16} /></button></div>
             ))}
-            {photos.length < MAX && <label className="add"><Icon name="camera" size={28} />Add photos<input type="file" accept="image/*" multiple onChange={addPhotos} disabled={!!busy} /></label>}
+            {photos.length < MAX && <label className="add"><Icon name={job ? 'file' : 'camera'} size={28} />{job ? 'Add files' : 'Add photos'}<input type="file" accept={job ? 'image/jpeg,image/png,application/pdf' : 'image/*'} multiple onChange={addPhotos} disabled={!!busy} /></label>}
           </div>
         </fieldset>
 
-        <Field label="Description" hint={property ? 'Bedrooms, water, power, security, and what the rent includes.' : 'Age, condition, any faults, and why you are selling.'}>
+        <Field label="Description" hint={listing ? null : property ? 'Bedrooms, water, power, security, and what the rent includes.' : 'Age, condition, any faults, and why you are selling.'}>
           <textarea required minLength="10" maxLength="5000" rows="6" value={form.description} onChange={(e) => set({ description: e.target.value })} /></Field>
         {!noCondition && <Field label="Condition"><select value={form.condition} onChange={(e) => set({ condition: e.target.value })}><option value="">Not sure</option><option value="new">Brand new</option><option value="used">Used</option></select></Field>}
-        <div className="two">
+        {job ? <div className="two">
+          <Field label="Pay/Salary in kwacha (optional)"><input type="number" min="1" max="99999999" step="0.01" inputMode="decimal" value={form.price} onChange={(e) => set({ price: e.target.value })} /></Field>
+          <Field label="Paid per"><select value={form.payPeriod} onChange={(e) => set({ payPeriod: e.target.value })}>{catalog.payPeriods.map((p) => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></Field>
+        </div> : <div className="two">
           <Field label="Price type"><select value={form.priceType} onChange={(e) => set({ priceType: e.target.value })}>
             <option value="fixed">Fixed price</option><option value="negotiable">Open to offers</option><option value="free">Free</option><option value="contact">Contact for price</option></select></Field>
           {needsPrice && <Field label="Price in kwacha"><input type="number" required min="1" max="99999999" step="0.01" inputMode="decimal" value={form.price} onChange={(e) => set({ price: e.target.value })} /></Field>}
-        </div>
+        </div>}
         <div className="two">
           <Field label="Town"><LocationSelect value={form.location} onChange={(v) => set({ location: v })} label="Town" empty="Choose a town" required /></Field>
           <Field label="Area (optional)"><input maxLength="100" value={form.area} onChange={(e) => set({ area: e.target.value })} placeholder="e.g. Kabulonga" /></Field>
         </div>
+        {job && <>
+          <Field label="Address"><input maxLength="200" value={form.address} onChange={(e) => set({ address: e.target.value })} /></Field>
+          <Field label="Location"><select required value={form.workMode} onChange={(e) => set({ workMode: e.target.value })}><option value="" disabled>Choose one</option>{catalog.workModes.map((m) => <option key={m}>{m}</option>)}</select></Field>
+        </>}
 
         {property && (
           <fieldset className="proof"><legend>Proof for this property</legend>

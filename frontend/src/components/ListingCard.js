@@ -18,16 +18,17 @@ export const Price = ({ item }) => {
 const ListingCard = ({ listing: l, row }) => (
   <Link to={`/listing/${l.id}`} className={`card ${row ? 'row' : ''} ${l.isBumped ? 'featured' : ''}`}>
     <div className="card-photo">
-      <Photo src={l.image_url} />
+      {l.category === 'jobs' && !l.image_url ? <span className="no-photo"><Icon name="case" size={34} />Job</span> : <Photo src={l.image_url} />}
       {l.isBumped && <span className="tag amber">Featured</span>}
-      {l.status === 'sold' && <span className="tag dark">Sold</span>}
+      {l.status === 'sold' && <span className="tag dark">{l.category === 'jobs' ? 'Filled' : 'Sold'}</span>}
       {l.imageCount > 1 && <span className="photos"><Icon name="camera" size={14} />{l.imageCount}</span>}
     </div>
     <div className="card-text">
       <h3>{l.title}</h3>
+      {l.employer && <p className="employer">{l.employer}</p>}
       {row && <p className="card-desc">{l.description}</p>}
       <Price item={l} />
-      <p className="card-meta"><span>{l.area ? `${l.area}, ` : ''}{l.location}{l.distance > 0 && ` (${l.distance} km away)`}</span><span>{ago(l.created_at)}</span></p>
+      <p className="card-meta"><span>{l.area ? `${l.area}, ` : ''}{l.location}{l.work_mode && `, ${l.work_mode}`}{l.distance > 0 && ` (${l.distance} km away)`}</span><span>{ago(l.created_at)}</span></p>
     </div>
   </Link>
 );

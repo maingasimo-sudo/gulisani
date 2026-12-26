@@ -26,7 +26,7 @@ const Header = () => {
     <header>
       <div className="bar">
         <div className="wrap bar-row">
-          <Link to="/" className="logo"><img src="/icon.svg" alt="" width="34" height="34" />Gulisani</Link>
+          <Link to="/" className="logo"><img src="/logo.svg" alt="" width="38" height="38" />Gulisani</Link>
           <nav className="bar-nav" aria-label="Your account">
             {Object.keys(rates).length > 0 && (
               <select aria-label="Show prices in" className="currency" value={currency} onChange={(e) => chooseCurrency(e.target.value)}>
@@ -43,9 +43,9 @@ const Header = () => {
         </div>
         {pathname !== '/' && pathname !== '/post' && <div className="wrap bar-search"><SearchBar /></div>}
       </div>
-      <nav className="cats" aria-label="Categories"><div className="wrap">
+      {pathname !== '/' && <nav className="cats" aria-label="Categories"><div className="wrap">
         {catalog.categories.map((c) => <Link key={c.key} to={`/browse?category=${c.key}`}>{c.name}</Link>)}
-      </div></nav>
+      </div></nav>}
       <nav className="tabs" aria-label="Main">
         <NavLink to="/" end><Icon name="search" />Browse</NavLink>
         <NavLink to="/saved"><Icon name="heart" />Saved</NavLink>

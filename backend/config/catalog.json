@@ -72,10 +72,11 @@
    "subs": [
     "Full Time",
     "Part Time",
+    "Fixed Term",
+    "Temporary",
     "Casual & Piecework",
-    "Domestic Work",
-    "Driving",
-    "Internships"
+    "Internship",
+    "Volunteer"
    ]
   },
   {
@@ -495,5 +496,17 @@
   "Letter of authority from the owner",
   "Customary landholding certificate or chief's letter",
   "Offer letter or council document"
+ ],
+ "workModes": [
+  "In-person",
+  "Hybrid",
+  "Remote"
+ ],
+ "payPeriods": [
+  "month",
+  "week",
+  "day",
+  "hour",
+  "year"
  ]
 }

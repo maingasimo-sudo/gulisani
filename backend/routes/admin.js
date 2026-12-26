@@ -137,7 +137,7 @@ router.get('/adverts', async (req, res) => {
 router.post('/adverts', express.raw({ type: 'image/*', limit: '3mb' }), async (req, res) => {
   const q = req.query;
   const mime = Buffer.isBuffer(req.body) && req.body.length > 12 ? detect(req.body) : null;
-  if (!mime) return res.status(400).json({ error: 'Please choose a JPG, PNG or WebP picture' });
+  if (!mime?.startsWith('image/')) return res.status(400).json({ error: 'Please choose a JPG, PNG or WebP picture' });
   const link = URL.canParse(str(q.link)) ? new URL(str(q.link)) : null;
   if (!link || !['http:', 'https:'].includes(link.protocol)) return res.status(400).json({ error: 'The link must start with https://' });
   if (!str(q.advertiser) || !str(q.headline)) return res.status(400).json({ error: 'Please add the advertiser and a headline' });

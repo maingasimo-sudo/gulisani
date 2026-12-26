@@ -32,13 +32,13 @@ const MyAds = () => {
           <Link to={`/listing/${ad.id}`} className="my-photo"><Photo src={ad.image_url} /></Link>
           <div>
             <h2><Link to={`/listing/${ad.id}`}>{ad.title}</Link></h2><Price item={ad} />
-            <p className="card-meta"><span className={`state ${ad.status}`}>{STATUS[ad.status] || ad.status}</span><span>{ad.views} {ad.views === 1 ? 'view' : 'views'}</span>{ad.bumpExpiry && <span>Featured until {day(ad.bumpExpiry)}</span>}</p>
+            <p className="card-meta"><span className={`state ${ad.status}`}>{ad.status === 'sold' && ad.category === 'jobs' ? 'Filled' : STATUS[ad.status] || ad.status}</span><span>{ad.views} {ad.views === 1 ? 'view' : 'views'}</span>{ad.bumpExpiry && <span>Featured until {day(ad.bumpExpiry)}</span>}</p>
             {ad.review_note && <p className="error">{ad.review_note} Edit the ad to send it again.</p>}
           </div>
           <div className="actions">
             {ad.status === 'active' && <button className="btn amber" onClick={() => setBump(ad.id)}><Icon name="up" size={18} />Bump</button>}
             {ad.status !== 'suspended' && <Link className="btn plain" to={`/edit/${ad.id}`}>Edit</Link>}
-            {ad.status === 'active' && <button className="btn plain" onClick={() => act(() => API.patch(`/listings/${ad.id}/status`, { status: 'sold' }))}>Mark as sold</button>}
+            {ad.status === 'active' && <button className="btn plain" onClick={() => act(() => API.patch(`/listings/${ad.id}/status`, { status: 'sold' }))}>{ad.category === 'jobs' ? 'Mark as filled' : 'Mark as sold'}</button>}
             {ad.status === 'sold' && <button className="btn plain" onClick={() => act(() => API.patch(`/listings/${ad.id}/status`, { status: 'active' }))}>Make live again</button>}
             <button className="btn plain danger" onClick={() => remove(ad)}>Delete</button>
           </div>

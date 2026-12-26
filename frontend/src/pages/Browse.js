@@ -64,23 +64,23 @@ const Browse = () => {
         <ul>
           <li><button className={!category ? 'on' : ''} onClick={() => set({ category: '', subcategory: '' })}>All categories</button></li>
           {catalog.categories.map((c) => (
-            <li key={c.key}><button className={c === category && !get('subcategory') ? 'on' : ''} onClick={() => set({ category: c.key, subcategory: '' })}>{c.name}</button>
+            <li key={c.key}><button className={c === category && !get('subcategory') ? 'on' : ''} onClick={() => set({ category: c.key, subcategory: '', condition: '' })}>{c.name}</button>
               {c === category && <ul>{c.subs.map((s) => <li key={s}><button className={get('subcategory') === s ? 'on' : ''} onClick={() => set({ subcategory: s })}>{s}</button></li>)}</ul>}
             </li>
           ))}
         </ul>
         <h3>Where</h3>
         <LocationSelect value={get('location')} onChange={(v) => set({ location: v })} provinces label="Where" empty="All of Zambia" />
-        <h3>Price in kwacha</h3>
+        <h3>{get('category') === 'jobs' ? 'Pay in kwacha' : 'Price in kwacha'}</h3>
         <form className="price-range" onSubmit={(e) => { e.preventDefault(); set({ minPrice: prices.min, maxPrice: prices.max }); }}>
           <input type="number" min="0" inputMode="numeric" placeholder="Lowest" aria-label="Lowest price" value={prices.min} onChange={(e) => setPrices({ ...prices, min: e.target.value })} />
           <input type="number" min="0" inputMode="numeric" placeholder="Highest" aria-label="Highest price" value={prices.max} onChange={(e) => setPrices({ ...prices, max: e.target.value })} />
           <button className="btn plain">Apply</button>
         </form>
-        <h3>Condition</h3>
+        {!['jobs', 'services', 'property'].includes(get('category')) && <><h3>Condition</h3>
         <select aria-label="Condition" value={get('condition')} onChange={(e) => set({ condition: e.target.value })}>
           <option value="">New or used</option><option value="new">Brand new</option><option value="used">Used</option>
-        </select>
+        </select></>}
         <label className="check"><input type="checkbox" checked={get('photos') === '1'} onChange={(e) => set({ photos: e.target.checked ? '1' : '' })} />Only ads with photos</label>
         {filters.length > 0 && <button className="btn plain full" onClick={() => { setPrices({ min: '', max: '' }); set(Object.fromEntries(filters.map((k) => [k, '']))); }}>Clear filters</button>}
         <button className="btn blue full narrow-only" onClick={() => setOpen(false)}>Show {data ? data.total : ''} ads</button>
@@ -118,7 +118,7 @@ const Browse = () => {
             <button className="btn plain" disabled={data.page >= data.pages} onClick={() => goTo(data.page + 1)}>Next</button>
           </nav>
         )}
-        {category && !get('search') && <p className="hint">Selling something in {categoryName(category.key)}? <Link to="/post">Post an ad for free</Link>.</p>}
+        {category && !get('search') && <p className="hint">{category.key === 'jobs' ? 'Hiring?' : category.key === 'services' ? 'Offering a service?' : `Selling something in ${categoryName(category.key)}?`} <Link to="/post">Post an ad for free</Link>.</p>}
       </section>
       {buying && <Plans feature="early_access" onClose={() => setBuying(false)} />}
     </div>

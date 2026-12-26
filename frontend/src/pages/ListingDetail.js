@@ -37,7 +37,7 @@ const Gallery = ({ listing }) => {
 const Contact = ({ l }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [body, setBody] = useState('Hello, is this still available?');
+  const [body, setBody] = useState(l.category === 'jobs' ? 'Hello, is this job still open?' : 'Hello, is this still available?');
   const [contact, setContact] = useState(null);
   const [buying, setBuying] = useState(false);
   const [error, setError] = useState('');
@@ -76,7 +76,7 @@ const Contact = ({ l }) => {
             <a className="btn plain full" href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer">Open WhatsApp</a></> : <p>This seller has not added a phone number.</p>}
           <a className="btn plain full" href={`mailto:${contact.email}`}>{contact.email}</a>
         </div>
-      ) : <button className="btn plain full" onClick={reveal}><Icon name="phone" size={20} />{l.sellerHasPhone ? 'See phone number and email' : 'See seller email'}</button>}
+      ) : <button className="btn plain full" onClick={reveal}><Icon name="phone" size={20} />{l.sellerHasPhone ? 'See phone number and email' : 'See email address'}</button>}
       <ErrorNote>{error}</ErrorNote>
       {buying && <Plans feature="contact_reveal" onClose={() => setBuying(false)} />}
     </div>
@@ -150,11 +150,12 @@ const ListingDetail = () => {
         {l.subcategory && <> / <Link to={`/browse?category=${l.category}&subcategory=${encodeURIComponent(l.subcategory)}`}>{l.subcategory}</Link></>}</nav>
       {l.status === 'pending' && <p className="notice">This ad is waiting for our team to approve it. Only you can see it for now.</p>}
       {l.status === 'rejected' && <p className="error">This ad was not approved. {l.review_note}</p>}
-      {l.status === 'sold' && <p className="notice">This item has been sold.</p>}
+      {l.status === 'sold' && <p className="notice">{l.category === 'jobs' ? 'This job has been filled.' : 'This item has been sold.'}</p>}
       <div className="detail-main">
-        <Gallery listing={l} />
+        {(l.category !== 'jobs' || l.images.length > 0) && <Gallery listing={l} />}
         <div className="panel">
           <h1>{l.title}</h1>
+          {l.employer && <p className="employer">{l.employer}</p>}
           <Price item={l} />
           <p className="facts"><span><Icon name="pin" size={18} />{l.area ? `${l.area}, ` : ''}{l.location}</span><span>Posted {ago(l.created_at).toLowerCase()}</span>{l.isBumped && <span className="tag amber">Featured</span>}</p>
           <div className="actions">
@@ -165,12 +166,15 @@ const ListingDetail = () => {
         <div className="panel">
           <h2>Details</h2>
           <dl>
-            {l.subcategory && <><dt>Type</dt><dd>{l.subcategory}</dd></>}
+            {l.subcategory && <><dt>{l.category === 'jobs' ? 'Contract type' : 'Type'}</dt><dd>{l.subcategory}</dd></>}
             {l.item_condition && <><dt>Condition</dt><dd>{l.item_condition === 'new' ? 'Brand new' : 'Used'}</dd></>}
             {l.category === 'property' && l.status === 'active' && <><dt>Proof</dt><dd>Our team has seen a document for this property</dd></>}
+            {l.work_mode && <><dt>Location</dt><dd>{l.work_mode}</dd></>}
+            {l.address && <><dt>Address</dt><dd>{l.address}</dd></>}
             <dt>Ad number</dt><dd>{l.id}</dd>
           </dl>
-          <p className="description">{l.description || 'The seller did not add a description.'}</p>
+          <p className="description">{l.description || 'No description was added.'}</p>
+          {l.files.filter((f) => f.mime === 'application/pdf').map((f) => <a key={f.id} className="btn plain pdf-link" href={f.url} target="_blank" rel="noopener noreferrer"><Icon name="file" size={20} />{f.filename}</a>)}
         </div>
       </div>
       <aside>
@@ -181,6 +185,7 @@ const ListingDetail = () => {
         <div className="panel safe"><h2><Icon name="shield" size={22} />Stay safe</h2>
           <ul>{l.category === 'property'
             ? <><li>Visit the property before you pay anything.</li><li>Check the title at the Lands and Deeds Registry or ask a lawyer. Our check is not a guarantee of ownership.</li><li>Never pay a “viewing fee” by mobile money.</li></>
+            : l.category === 'jobs' ? <><li>Never pay to apply for a job, for an interview or for training.</li><li>Check that the employer is real before you share your NRC or bank details.</li><li>Tell someone where your interview is.</li></>
             : <><li>Meet in a busy public place.</li><li>Check the item before you pay.</li><li>Never send money in advance.</li></>}</ul>
           <Link to="/safety">More safety advice</Link></div>
         {!mine && <Report id={l.id} />}

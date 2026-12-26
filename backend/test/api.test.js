@@ -4,17 +4,44 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
+const net = require('node:net');
 const mysql = require('mysql2/promise');
 
 const db = { host: '127.0.0.1', port: Number(process.env.TEST_DB_PORT || 3306), user: process.env.TEST_DB_USER || 'gulitest', password: process.env.TEST_DB_PASSWORD || 'gulitest' };
 Object.assign(process.env, { DB_HOST: db.host, DB_PORT: db.port, DB_USER: db.user, DB_PASSWORD: db.password, DB_NAME: 'gulisani_test',
   PORT: 5055, JWT_SECRET: 'test', ADMIN_EMAILS: 'boss@example.com', FLW_SECRET_KEY: 'k', FLW_WEBHOOK_HASH: 'hook',
-  FLW_API_URL: 'http://127.0.0.1:5056', RATES_URL: 'http://127.0.0.1:5056/rates' });
+  FLW_API_URL: 'http://127.0.0.1:5056', RATES_URL: 'http://127.0.0.1:5056/rates',
+  SMTP_HOST: '127.0.0.1', SMTP_PORT: 5057, SMTP_USER: 'support@example.com', SMTP_PASSWORD: 'x' });
 
 const base = 'http://127.0.0.1:5055';
 const paid = {}; // what the pretend payment company says about each reference
 const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200)]);
 let sql;
+const mail = []; // everything the pretend mail server received
+const mailServer = net.createServer((s) => {
+  let data = false; let text = '';
+  s.write('220 test\r\n');
+  s.on('error', () => {}).on('data', (chunk) => {
+    if (data) {
+      text += chunk;
+      if (text.endsWith('\r\n.\r\n')) { mail.push(text); text = ''; data = false; s.write('250 ok\r\n'); }
+      return;
+    }
+    for (const line of String(chunk).split('\r\n').filter(Boolean)) {
+      if (/^EHLO/i.test(line)) s.write('250-test\r\n250 AUTH PLAIN\r\n');
+      else if (/^AUTH/i.test(line)) s.write('235 ok\r\n');
+      else if (/^DATA/i.test(line)) { data = true; s.write('354 go\r\n'); } else if (/^QUIT/i.test(line)) s.end('221 bye\r\n');
+      else s.write('250 ok\r\n');
+    }
+  });
+});
+const mailed = async (to, subject) => {
+  for (let i = 0; i < 40; i += 1) {
+    if (mail.some((m) => m.includes(`To: ${to}`) && m.includes(`Subject: ${subject}`))) return true;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+};
 
 const call = async (method, path, { token, body, raw, type, headers } = {}) => {
   const res = await fetch(base + path, { method, redirect: 'manual', body: raw || (body && JSON.stringify(body)),
@@ -46,9 +73,10 @@ test('gulisani', async (t) => {
       return res.end(JSON.stringify(t1 ? { status: 'success', data: t1 } : { status: 'error', data: null }));
     });
   }).listen(5056);
+  mailServer.listen(5057);
   require('../server');
   for (let i = 0; i < 40; i += 1) { try { if ((await call('GET', '/api/health')).data.database === 'ok') break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
-  t.after(() => { provider.close(); sql.end(); setTimeout(() => process.exit(), 200); });
+  t.after(() => { provider.close(); mailServer.close(); sql.end(); setTimeout(() => process.exit(), 200); });
 
   const [boss, seller, buyer] = [await join('Boss'), await join('Seller'), await join('Buyer')];
   let id; let house; let conv;
@@ -114,6 +142,31 @@ test('gulisani', async (t) => {
     assert.equal((await call('PUT', `/api/listings/${house}`, { token: seller, body: { ...body, price: 80000 } })).data.status, 'active', 'price change stays live');
     assert.equal((await call('PUT', `/api/listings/${house}`, { token: seller, body: { ...body, title: 'Mansion' } })).data.status, 'pending', 'other changes are checked again');
     await call('POST', `/api/admin/listings/${house}/approve`, { token: boss });
+  });
+  await t.test('emails go out for approvals, messages and forgotten passwords', async () => {
+    assert.ok(await mailed('boss@example.com', 'A property ad needs your approval'));
+    assert.ok(await mailed('seller@example.com', 'Your property ad needs a change'));
+    assert.ok(await mailed('seller@example.com', 'Your property ad is live'));
+    await call('POST', '/api/auth/forgot', { body: { email: 'buyer@example.com' } });
+    assert.ok(await mailed('buyer@example.com', 'Reset your Gulisani password'));
+  });
+  await t.test('jobs', async () => {
+    const pdf = (await call('POST', '/api/images?name=advert.pdf', { token: seller, raw: Buffer.from('%PDF-1.4 job description'), type: 'application/pdf' })).data;
+    const job = { title: 'Accounts Assistant', category: 'jobs', subcategory: 'Full Time', description: 'Two years of experience needed', location: 'Lusaka', employer: 'Zed Traders', workMode: 'Hybrid', address: 'Cairo Road', price: 5000, payPeriod: 'month', imageIds: [pdf.id] };
+    const post = (extra) => call('POST', '/api/listings', { token: seller, body: { ...job, ...extra } });
+    assert.equal((await post({ employer: '' })).status, 400);
+    assert.equal((await post({ workMode: 'Moon' })).status, 400);
+    const r = await post(); assert.equal(r.status, 201, JSON.stringify(r.data));
+    const l = (await call('GET', `/api/listings/${r.data.listingId}`)).data.listing;
+    assert.equal(l.employer, 'Zed Traders'); assert.equal(l.work_mode, 'Hybrid'); assert.equal(l.address, 'Cairo Road'); assert.equal(l.pay_period, 'month');
+    assert.equal(l.files[0].filename, 'advert.pdf'); assert.deepEqual(l.images, []); assert.equal(l.image_url, null);
+    assert.equal((await call('GET', pdf.url)).headers.get('content-type'), 'application/pdf');
+    const noPay = await post({ price: '', imageIds: [] }); assert.equal(noPay.status, 201);
+    assert.equal((await call('GET', '/api/listings?search=zed+traders')).data.total, 2);
+    const pdf2 = (await call('POST', '/api/images?name=x.pdf', { token: seller, raw: Buffer.from('%PDF-1.4 something else'), type: 'application/pdf' })).data;
+    const car = (await call('POST', '/api/listings', { token: seller, body: ad({ title: 'Car with pdf', imageIds: [pdf2.id] }) })).data.listingId;
+    assert.equal((await call('GET', `/api/listings/${car}`)).data.listing.files.length, 0, 'PDFs are for job ads only');
+    for (const x of [r.data.listingId, noPay.data.listingId, car]) await call('DELETE', `/api/listings/${x}`, { token: seller });
   });
   await t.test('messages stay between the two people', async () => {
     assert.equal((await call('POST', `/api/messages/listing/${id}`, { token: seller, body: { body: 'hi' } })).status, 400);
