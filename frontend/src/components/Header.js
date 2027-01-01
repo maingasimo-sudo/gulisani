@@ -26,7 +26,7 @@ const Header = () => {
     <header>
       <div className="bar">
         <div className="wrap bar-row">
-          <Link to="/" className="logo"><img src="/logo.svg" alt="" width="38" height="38" />Gulisani</Link>
+          <Link to="/" className="logo"><img src="/logo.svg?v=3" alt="Gulisani" width="197" height="40" /></Link>
           <nav className="bar-nav" aria-label="Your account">
             {Object.keys(rates).length > 0 && (
               <select aria-label="Show prices in" className="currency" value={currency} onChange={(e) => chooseCurrency(e.target.value)}>

@@ -30,7 +30,7 @@ const render = ({ title, description, url, image, noindex, data, body = '' }) =>
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:url" content="${esc(site() + url)}">`,
-    `<meta property="og:image" content="${esc(site() + (image || '/icon-512.png'))}">`,
+    `<meta property="og:image" content="${esc(site() + (image || '/share.png'))}">`,
     data ? `<script type="application/ld+json">${json(data)}</script>` : '',
   ].join('');
   return template
