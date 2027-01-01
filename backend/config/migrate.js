@@ -73,6 +73,18 @@ const TABLES = [
     mime VARCHAR(20) NOT NULL, data MEDIUMBLOB NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_doc_listing (listing_id), INDEX idx_doc_user (user_id))`,
+  // One row each time a seller marks something as sold to a buyer
+  `CREATE TABLE IF NOT EXISTS sales (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    conversation_id INT NOT NULL, listing_id INT NOT NULL, seller_id INT NOT NULL, buyer_id INT NOT NULL,
+    size VARCHAR(20) NULL, colour VARCHAR(20) NULL, qty INT NOT NULL DEFAULT 1,
+    status VARCHAR(20) NOT NULL DEFAULT 'done', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_sale_conv (conversation_id))`,
+  `CREATE TABLE IF NOT EXISTS ratings (
+    sale_id INT NOT NULL, rater_id INT NOT NULL, rated_id INT NOT NULL,
+    stars TINYINT NOT NULL, tags VARCHAR(500) NOT NULL DEFAULT '[]',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (sale_id, rater_id), INDEX idx_rated (rated_id))`,
   `CREATE TABLE IF NOT EXISTS settings (name VARCHAR(40) PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS admin_log (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -98,6 +110,9 @@ const COLUMNS = [
   ['listings', 'work_mode', 'VARCHAR(20) NULL'],
   ['listings', 'address', 'VARCHAR(200) NULL'],
   ['listings', 'variants', 'TEXT NULL'], // clothing stock: [{ size, colour, qty }]
+  ['listings', 'specs', 'TEXT NULL'], // item details: { brand: 'HP', includes: ['Charger'] }
+  ['listings', 'spec_text', 'VARCHAR(1000) NULL'], // the same, as plain words for search
+  ['messages', 'sale_id', 'INT NULL'],
   ['listings', 'pay_period', 'VARCHAR(10) NULL'],
   ['listing_images', 'filename', 'VARCHAR(150) NULL'],
   ['listings', 'views', 'INT NOT NULL DEFAULT 0'],

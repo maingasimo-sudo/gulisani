@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { ago, categoryName, month } from '../helpers';
 import Icon from '../components/Icon';
 import Plans from '../components/Plans';
+import { Score } from '../components/Rating';
+import { SpecList } from '../components/Specs';
 import { ChoicePicker, stockSummary, useChoice } from '../components/Stock';
 import Advert, { useAdvert } from '../components/Advert';
 import ListingCard, { Photo, Price } from '../components/ListingCard';
@@ -175,7 +177,8 @@ const ListingDetail = () => {
             {l.subcategory && <><dt>{l.category === 'jobs' ? 'Contract type' : 'Type'}</dt><dd>{l.subcategory}</dd></>}
             {l.item_condition && <><dt>Condition</dt><dd>{l.item_condition === 'new' ? 'Brand new' : 'Used'}</dd></>}
             {l.category === 'property' && l.status === 'active' && <><dt>Proof</dt><dd>Our team has seen a document for this property</dd></>}
-            {l.variants && <>{stockSummary(l.variants).sizes && <><dt>Sizes</dt><dd>{stockSummary(l.variants).sizes}</dd></>}
+            <SpecList subcategory={l.subcategory} specs={l.specs} />
+            {l.variants?.length > 0 && <>{stockSummary(l.variants).sizes && <><dt>Sizes</dt><dd>{stockSummary(l.variants).sizes}</dd></>}
               {stockSummary(l.variants).colours && <><dt>Colours</dt><dd>{stockSummary(l.variants).colours}</dd></>}<dt>In stock</dt><dd>{stockSummary(l.variants).total}</dd></>}
             {l.work_mode && <><dt>Location</dt><dd>{l.work_mode}</dd></>}
             {l.address && <><dt>Address</dt><dd>{l.address}</dd></>}
@@ -187,13 +190,14 @@ const ListingDetail = () => {
       </div>
       <aside>
         <div className="panel seller"><span className="avatar">{l.sellerName[0].toUpperCase()}</span>
-          <div><Link to={`/seller/${l.seller_id}`}><b>{l.sellerName}</b></Link><p>On Gulisani since {month(l.sellerSince)}</p><p>{l.sellerAds} live {l.sellerAds === 1 ? 'ad' : 'ads'}</p></div></div>
+          <div><Link to={`/seller/${l.seller_id}`}><b>{l.sellerName}</b></Link><p><Score rating={l.sellerRating} /></p><p>On Gulisani since {month(l.sellerSince)}</p><p>{l.sellerAds} live {l.sellerAds === 1 ? 'ad' : 'ads'}</p></div></div>
         {mine ? <div className="panel"><h2>This is your ad</h2><Link className="btn blue full" to={`/edit/${l.id}`}>Edit ad</Link><Link className="btn plain full" to="/my-ads">Manage my ads</Link></div>
           : l.status === 'active' && <Contact l={l} />}
         <div className="panel safe"><h2><Icon name="shield" size={22} />Stay safe</h2>
           <ul>{l.category === 'property'
             ? <><li>Visit the property before you pay anything.</li><li>Check the title at the Lands and Deeds Registry or ask a lawyer. Our check is not a guarantee of ownership.</li><li>Never pay a “viewing fee” by mobile money.</li></>
             : l.category === 'jobs' ? <><li>Never pay to apply for a job, for an interview or for training.</li><li>Check that the employer is real before you share your NRC or bank details.</li><li>Tell someone where your interview is.</li></>
+            : l.subcategory === 'Phones' ? <><li>Meet in a busy public place, and test calls, camera and charging before you pay.</li><li>Dial *#06# and check that the number matches the box or receipt. Walk away if the seller refuses.</li><li>Make sure the seller has signed out of their Google or Apple account.</li></>
             : <><li>Meet in a busy public place.</li><li>Check the item before you pay.</li><li>Never send money in advance.</li></>}</ul>
           <Link to="/safety">More safety advice</Link></div>
         {!mine && <Report id={l.id} />}

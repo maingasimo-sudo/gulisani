@@ -33,6 +33,7 @@ export const Terms = () => (
     <h2>Your ads</h2><p>Only advertise what you have the right to sell or let, and describe it honestly. You may not advertise stolen or fake goods, weapons, illegal drugs, prescription medicine, protected wildlife or anything else that is against the law. We can edit, refuse or remove any ad, and suspend accounts that break these terms.</p>
     <h2>Property ads</h2><p>You must show a document that supports your right to advertise the property. Our team reviews it before the ad goes live. Approval is not a guarantee of ownership and does not replace your own checks.</p>
     <h2>Paid features</h2><p>Bumped ads, seller contacts and early access last for the time shown when you pay. They do not renew by themselves. Paid adverts are always labelled.</p>
+    <h2>Ratings</h2><p>After a sale, the buyer and the seller can each rate the other from 1 to 5. Be honest, and never offer or take anything for a rating. We can remove ratings that are fake or unfair.</p>
     <h2>Responsibility</h2><p>We work to keep Gulisani safe but cannot promise that every ad or user is genuine. Nothing here removes rights you have under Zambian law.</p>
     <Reach />
   </Page>
@@ -40,9 +41,9 @@ export const Terms = () => (
 
 export const Privacy = () => (
   <Page title="Privacy notice">
-    <h2>What we keep</h2><p>Your name, email, password (scrambled so nobody can read it), phone number if you add one, your ads and photos, your messages, your reports, and a record of payments. We never receive your card number or mobile money PIN.</p>
+    <h2>What we keep</h2><p>Your name, email, password (scrambled so nobody can read it), phone number if you add one, your ads and photos, your messages, your reports, your sales and the ratings you give and receive, and a record of payments. We never receive your card number or mobile money PIN.</p>
     <h2>Property documents</h2><p>If you advertise a property, we keep the document you send so our team can check it. Only our team can open it. It is deleted when you delete the ad or close your account.</p>
-    <h2>Who sees what</h2><p>Anyone can see your ads and the name you choose. People you message see your messages. Buyers who pay for contact access can see your email and phone number.</p>
+    <h2>Who sees what</h2><p>Anyone can see your ads, the name you choose and your average rating. People you message see your messages. Buyers who pay for contact access can see your email and phone number.</p>
     <h2>Your location</h2><p>If you sort by nearest, your browser asks first. We use a rough position to sort that search and do not save it.</p>
     <h2>Companies that help us</h2><p>Our web host stores the site and its data. Payments are handled by a payment company. We do not sell your details.</p>
     <h2>Your choices</h2><p>You can change your details or close your account at any time from the Account page. Closing it deletes your ads, photos and documents and removes your name, email and phone number. Messages you sent stay with the person who received them.</p>

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import API, { errorText } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useSite, CURRENCIES } from '../context/SiteContext';
+import { Score } from '../components/Rating';
 import Icon from '../components/Icon';
 import { ErrorNote, Field, Loading } from '../components/Common';
 
@@ -12,12 +13,14 @@ const Account = () => {
   const navigate = useNavigate();
   const [form, setForm] = useState(null);
   const [note, setNote] = useState('');
+  const [rating, setRating] = useState(null);
   const [error, setError] = useState('');
   const [closing, setClosing] = useState(false);
   const [password, setPassword] = useState('');
 
   useEffect(() => {
     API.get('/users/profile/me').then(({ data: { user: u } }) => {
+      setRating(u.rating);
       setForm({ username: u.username, phoneNumber: u.phoneNumber || '' });
       loginUser({ id: u.id, username: u.username, email: u.email, isAdmin: u.isAdmin });
     }).catch((e) => setError(errorText(e)));
@@ -36,6 +39,7 @@ const Account = () => {
   return (
     <div className="wrap narrow">
       <h1>Your account</h1>
+      <p className="my-score">Your rating: <Score rating={rating} /> <Link to={`/seller/${user.id}`}>See your public page</Link></p>
       <nav className="menu panel" aria-label="Account">
         {user.isAdmin && <Link to="/admin"><Icon name="shield" />Admin<Icon name="right" size={18} /></Link>}
         <Link to="/my-ads"><Icon name="list" />My ads<Icon name="right" size={18} /></Link>

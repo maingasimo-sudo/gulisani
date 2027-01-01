@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import API, { errorText } from '../services/api';
 import { day } from '../helpers';
 import Icon from '../components/Icon';
+import SoldDialog from '../components/SoldDialog';
 import Plans from '../components/Plans';
 import { Photo, Price } from '../components/ListingCard';
 import { Empty, ErrorNote, Loading } from '../components/Common';
@@ -14,6 +15,7 @@ const MyAds = () => {
   const [ads, setAds] = useState(null);
   const [error, setError] = useState('');
   const [bump, setBump] = useState(null);
+  const [selling, setSelling] = useState(null);
   const posted = params.get('posted');
   const load = () => API.get('/listings/user/my-listings').then((r) => setAds(r.data.listings)).catch((e) => setError(errorText(e)));
   useEffect(() => { load(); }, []);
@@ -32,18 +34,19 @@ const MyAds = () => {
           <Link to={`/listing/${ad.id}`} className="my-photo"><Photo src={ad.image_url} /></Link>
           <div>
             <h2><Link to={`/listing/${ad.id}`}>{ad.title}</Link></h2><Price item={ad} />
-            <p className="card-meta"><span className={`state ${ad.status}`}>{ad.status === 'sold' && ad.category === 'jobs' ? 'Filled' : STATUS[ad.status] || ad.status}</span><span>{ad.views} {ad.views === 1 ? 'view' : 'views'}</span>{ad.bumpExpiry && <span>Featured until {day(ad.bumpExpiry)}</span>}</p>
+            <p className="card-meta"><span className={`state ${ad.status}`}>{ad.status === 'sold' && ad.category === 'jobs' ? 'Filled' : STATUS[ad.status] || ad.status}</span><span>{ad.views} {ad.views === 1 ? 'view' : 'views'}</span>{ad.variants && <span>{ad.variants.reduce((n, v) => n + v.qty, 0)} in stock</span>}{ad.bumpExpiry && <span>Featured until {day(ad.bumpExpiry)}</span>}</p>
             {ad.review_note && <p className="error">{ad.review_note} Edit the ad to send it again.</p>}
           </div>
           <div className="actions">
             {ad.status === 'active' && <button className="btn amber" onClick={() => setBump(ad.id)}><Icon name="up" size={18} />Bump</button>}
             {ad.status !== 'suspended' && <Link className="btn plain" to={`/edit/${ad.id}`}>Edit</Link>}
-            {ad.status === 'active' && <button className="btn plain" onClick={() => act(() => API.patch(`/listings/${ad.id}/status`, { status: 'sold' }))}>{ad.category === 'jobs' ? 'Mark as filled' : 'Mark as sold'}</button>}
+            {ad.status === 'active' && <button className="btn plain" onClick={() => (ad.category === 'jobs' ? act(() => API.patch(`/listings/${ad.id}/status`, { status: 'sold' })) : setSelling(ad))}>{{ jobs: 'Mark as filled', services: 'Mark as done' }[ad.category] || 'Mark as sold'}</button>}
             {ad.status === 'sold' && <button className="btn plain" onClick={() => act(() => API.patch(`/listings/${ad.id}/status`, { status: 'active' }))}>Make live again</button>}
             <button className="btn plain danger" onClick={() => remove(ad)}>Delete</button>
           </div>
         </article>
       ))}
+      {selling && <SoldDialog ad={selling} onClose={() => setSelling(null)} onDone={load} />}
       {bump && <Plans feature="bump" listingId={bump} onClose={() => setBump(null)} />}
     </div>
   );

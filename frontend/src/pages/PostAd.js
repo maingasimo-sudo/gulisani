@@ -4,10 +4,11 @@ import API, { errorText, shrinkPhoto, uploadPhoto } from '../services/api';
 import { catalog } from '../helpers';
 import Icon from '../components/Icon';
 import { EMPTY_STOCK, StockEditor, fromVariants, toVariants } from '../components/Stock';
+import { SpecFields } from '../components/Specs';
 import LocationSelect from '../components/LocationSelect';
 import { ErrorNote, Field, Loading } from '../components/Common';
 
-const BLANK = { title: '', description: '', category: '', subcategory: '', condition: '', priceType: 'fixed', price: '', location: '', area: '', proofType: '', employer: '', payPeriod: 'month', workMode: '', address: '', stock: EMPTY_STOCK };
+const BLANK = { title: '', description: '', category: '', subcategory: '', condition: '', priceType: 'fixed', price: '', location: '', area: '', proofType: '', employer: '', payPeriod: 'month', workMode: '', address: '', stock: EMPTY_STOCK, specs: {} };
 const MAX = 8;
 
 const PostAd = () => {
@@ -24,7 +25,7 @@ const PostAd = () => {
     API.get(`/listings/${id}`).then(({ data: { listing: l } }) => {
       setForm({ title: l.title, description: l.description || '', category: l.category, subcategory: l.subcategory || '', condition: l.item_condition || '',
         priceType: l.price_type, price: Number(l.price) || '', location: catalog.coords[l.location] ? l.location : '', area: l.area || '', proofType: l.proof_type || '',
-        employer: l.employer || '', payPeriod: l.pay_period || 'month', workMode: l.work_mode || '', address: l.address || '', stock: fromVariants(l.variants) });
+        employer: l.employer || '', payPeriod: l.pay_period || 'month', workMode: l.work_mode || '', address: l.address || '', stock: fromVariants(l.variants), specs: l.specs || {} });
       setPhotos(l.files);
     }).catch((e) => setError(errorText(e)));
   }, [id]);
@@ -36,6 +37,7 @@ const PostAd = () => {
   const job = form.category === 'jobs';
   const listing = job || form.category === 'services'; // nothing is being sold
   const fashion = form.category === 'fashion';
+  const stocked = ['fashion', 'electronics', 'furniture'].includes(form.category);
   const isPdf = (f) => f.mime === 'application/pdf';
   const noCondition = ['property', 'jobs', 'services'].includes(form.category);
   const needsPrice = ['fixed', 'negotiable'].includes(form.priceType);
@@ -74,7 +76,7 @@ const PostAd = () => {
     setBusy('Saving your ad…');
     try {
       const { stock, ...rest } = form;
-      const body = { ...rest, variants: fashion ? toVariants(stock) : undefined, imageIds: photos.map((p) => p.id), documentIds: docs.map((d) => d.id) };
+      const body = { ...rest, variants: stocked ? toVariants(stock) : undefined, imageIds: photos.map((p) => p.id), documentIds: docs.map((d) => d.id) };
       const { data } = id ? await API.put(`/listings/${id}`, body) : await API.post('/listings', body);
       return navigate(data.status === 'pending' ? '/my-ads?posted=pending' : `/my-ads?posted=${data.listingId}`);
     } catch (err) { setBusy(''); return setError(errorText(err)); }
@@ -85,12 +87,12 @@ const PostAd = () => {
       <h1>{id ? 'Edit your ad' : 'Post an ad'}</h1>
       <form className="panel form" onSubmit={submit}>
         <Field label="Category">
-          <select required value={form.category} disabled={!!id && property} onChange={(e) => { if (e.target.value !== 'jobs') setPhotos(photos.filter((f) => !isPdf(f))); set({ category: e.target.value, subcategory: '', condition: '', price: '', priceType: 'fixed', stock: EMPTY_STOCK }); }}>
+          <select required value={form.category} disabled={!!id && property} onChange={(e) => { if (e.target.value !== 'jobs') setPhotos(photos.filter((f) => !isPdf(f))); set({ category: e.target.value, subcategory: '', condition: '', price: '', priceType: 'fixed', stock: EMPTY_STOCK, specs: {} }); }}>
             <option value="" disabled>Choose a category</option>{catalog.categories.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
           </select>
         </Field>
         {category && <Field label={job ? 'Contract type' : 'Type'}>
-          <select required value={form.subcategory} onChange={(e) => set({ subcategory: e.target.value, stock: { ...form.stock, sizes: [], qty: {} } })}><option value="" disabled>Choose a type</option>{category.subs.map((s) => <option key={s}>{s}</option>)}</select>
+          <select required value={form.subcategory} onChange={(e) => set({ subcategory: e.target.value, stock: { ...form.stock, sizes: [], qty: {} }, specs: {} })}><option value="" disabled>Choose a type</option>{category.subs.map((s) => <option key={s}>{s}</option>)}</select>
         </Field>}
         <Field label={job ? 'Role' : 'Title'}><input required minLength="3" maxLength="100" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder={{ property: 'e.g. 3 bedroom house in Woodlands', jobs: 'e.g. Accounts Assistant', services: 'e.g. House painting and repairs' }[form.category] || 'e.g. Toyota Corolla 2012, automatic'} /></Field>
         {job && <Field label="Employer name"><input required maxLength="100" value={form.employer} onChange={(e) => set({ employer: e.target.value })} /></Field>}
@@ -109,14 +111,15 @@ const PostAd = () => {
         <Field label="Description" hint={listing ? null : property ? 'Bedrooms, water, power, security, and what the rent includes.' : 'Age, condition, any faults, and why you are selling.'}>
           <textarea required minLength="10" maxLength="5000" rows="6" value={form.description} onChange={(e) => set({ description: e.target.value })} /></Field>
         {!noCondition && <Field label="Condition"><select value={form.condition} onChange={(e) => set({ condition: e.target.value })}><option value="">Not sure</option><option value="new">Brand new</option><option value="used">Used</option></select></Field>}
-        {fashion && form.subcategory && <StockEditor subcategory={form.subcategory} stock={form.stock} onChange={(stock) => set({ stock })} />}
+        <SpecFields subcategory={form.subcategory} specs={form.specs} onChange={(specs) => set({ specs })} />
+        {stocked && form.subcategory && <StockEditor subcategory={form.subcategory} needColour={fashion && form.subcategory !== 'Hair & Beauty'} stock={form.stock} onChange={(stock) => set({ stock })} />}
         {job ? <div className="two">
           <Field label="Pay/Salary in kwacha (optional)"><input type="number" min="1" max="99999999" step="0.01" inputMode="decimal" value={form.price} onChange={(e) => set({ price: e.target.value })} /></Field>
           <Field label="Paid per"><select value={form.payPeriod} onChange={(e) => set({ payPeriod: e.target.value })}>{catalog.payPeriods.map((p) => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></Field>
         </div> : <div className="two">
           <Field label="Price type"><select value={form.priceType} onChange={(e) => set({ priceType: e.target.value })}>
             <option value="fixed">Fixed price</option><option value="negotiable">Open to offers</option><option value="free">Free</option><option value="contact">Contact for price</option></select></Field>
-          {needsPrice && <Field label={fashion ? 'Price for one, in kwacha' : 'Price in kwacha'}><input type="number" required min="1" max="99999999" step="0.01" inputMode="decimal" value={form.price} onChange={(e) => set({ price: e.target.value })} /></Field>}
+          {needsPrice && <Field label={stocked ? 'Price for one, in kwacha' : 'Price in kwacha'}><input type="number" required min="1" max="99999999" step="0.01" inputMode="decimal" value={form.price} onChange={(e) => set({ price: e.target.value })} /></Field>}
         </div>}
         <div className="two">
           <Field label="Town"><LocationSelect value={form.location} onChange={(v) => set({ location: v })} label="Town" empty="Choose a town" required /></Field>

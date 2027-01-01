@@ -584,5 +584,769 @@
   "Gold": "#C9A227",
   "Silver": "#C0C5CC",
   "Multicolour": "conic-gradient(#CC2B2B,#F4D03F,#2E8B57,#2F6FDE,#7B4BB7,#CC2B2B)"
+ },
+ "specs": {
+  "Phones": [
+   {
+    "key": "brand",
+    "label": "Brand",
+    "options": [
+     "Samsung",
+     "Apple",
+     "Tecno",
+     "Itel",
+     "Infinix",
+     "Huawei",
+     "Xiaomi",
+     "Oppo",
+     "Vivo",
+     "Nokia",
+     "Google",
+     "Other"
+    ]
+   },
+   {
+    "key": "model",
+    "label": "Model",
+    "placeholder": "e.g. Galaxy A15"
+   },
+   {
+    "key": "storage",
+    "label": "Storage",
+    "options": [
+     "16 GB",
+     "32 GB",
+     "64 GB",
+     "128 GB",
+     "256 GB",
+     "512 GB",
+     "1 TB"
+    ]
+   },
+   {
+    "key": "ram",
+    "label": "Memory (RAM)",
+    "options": [
+     "1 GB",
+     "2 GB",
+     "3 GB",
+     "4 GB",
+     "6 GB",
+     "8 GB",
+     "12 GB",
+     "16 GB"
+    ]
+   },
+   {
+    "key": "working",
+    "label": "Does it work?",
+    "options": [
+     "Works perfectly",
+     "Works, with a small fault",
+     "For repair or parts"
+    ],
+    "required": true
+   },
+   {
+    "key": "battery",
+    "label": "Battery",
+    "options": [
+     "Lasts all day",
+     "Needs charging during the day",
+     "Needs replacing"
+    ]
+   },
+   {
+    "key": "network",
+    "label": "SIM",
+    "options": [
+     "Works with all networks",
+     "Locked to one network"
+    ]
+   },
+   {
+    "key": "includes",
+    "label": "Comes with",
+    "options": [
+     "Charger",
+     "Box",
+     "Receipt",
+     "Earphones",
+     "Case"
+    ],
+    "many": true
+   },
+   {
+    "key": "warranty",
+    "label": "Warranty",
+    "options": [
+     "No warranty",
+     "Up to 3 months",
+     "4 to 12 months",
+     "More than a year"
+    ]
+   }
+  ],
+  "Computers & Tablets": [
+   {
+    "key": "brand",
+    "label": "Brand",
+    "options": [
+     "HP",
+     "Dell",
+     "Lenovo",
+     "Apple",
+     "Acer",
+     "Asus",
+     "Samsung",
+     "Toshiba",
+     "Microsoft",
+     "Other"
+    ]
+   },
+   {
+    "key": "model",
+    "label": "Model",
+    "placeholder": "e.g. EliteBook 840 G5"
+   },
+   {
+    "key": "processor",
+    "label": "Processor",
+    "placeholder": "e.g. Core i5, 8th generation"
+   },
+   {
+    "key": "ram",
+    "label": "Memory (RAM)",
+    "options": [
+     "2 GB",
+     "4 GB",
+     "8 GB",
+     "16 GB",
+     "32 GB",
+     "64 GB"
+    ]
+   },
+   {
+    "key": "storage",
+    "label": "Storage",
+    "options": [
+     "16 GB",
+     "32 GB",
+     "64 GB",
+     "128 GB",
+     "256 GB",
+     "512 GB",
+     "1 TB",
+     "2 TB"
+    ]
+   },
+   {
+    "key": "screen",
+    "label": "Screen size",
+    "placeholder": "e.g. 14 inch"
+   },
+   {
+    "key": "working",
+    "label": "Does it work?",
+    "options": [
+     "Works perfectly",
+     "Works, with a small fault",
+     "For repair or parts"
+    ],
+    "required": true
+   },
+   {
+    "key": "battery",
+    "label": "Battery",
+    "options": [
+     "Lasts 3 hours or more",
+     "Lasts less than 3 hours",
+     "Only works plugged in",
+     "Has no battery"
+    ]
+   },
+   {
+    "key": "includes",
+    "label": "Comes with",
+    "options": [
+     "Charger",
+     "Bag",
+     "Mouse",
+     "Keyboard",
+     "Box",
+     "Receipt"
+    ],
+    "many": true
+   },
+   {
+    "key": "warranty",
+    "label": "Warranty",
+    "options": [
+     "No warranty",
+     "Up to 3 months",
+     "4 to 12 months",
+     "More than a year"
+    ]
+   }
+  ],
+  "TV & Audio": [
+   {
+    "key": "kind",
+    "label": "What is it?",
+    "options": [
+     "Smart TV",
+     "TV",
+     "Decoder",
+     "Speaker",
+     "Home theatre",
+     "Headphones",
+     "Radio",
+     "Other"
+    ]
+   },
+   {
+    "key": "brand",
+    "label": "Brand",
+    "placeholder": "e.g. Hisense"
+   },
+   {
+    "key": "model",
+    "label": "Model",
+    "placeholder": "e.g. 43A4K"
+   },
+   {
+    "key": "screen",
+    "label": "Screen size",
+    "placeholder": "e.g. 43 inch"
+   },
+   {
+    "key": "working",
+    "label": "Does it work?",
+    "options": [
+     "Works perfectly",
+     "Works, with a small fault",
+     "For repair or parts"
+    ],
+    "required": true
+   },
+   {
+    "key": "includes",
+    "label": "Comes with",
+    "options": [
+     "Remote",
+     "Power cable",
+     "Wall bracket",
+     "Stand",
+     "Box",
+     "Receipt"
+    ],
+    "many": true
+   },
+   {
+    "key": "warranty",
+    "label": "Warranty",
+    "options": [
+     "No warranty",
+     "Up to 3 months",
+     "4 to 12 months",
+     "More than a year"
+    ]
+   }
+  ],
+  "Gaming": [
+   {
+    "key": "kind",
+    "label": "Console",
+    "options": [
+     "PlayStation 5",
+     "PlayStation 4",
+     "PlayStation 3",
+     "Xbox Series X or S",
+     "Xbox One",
+     "Xbox 360",
+     "Nintendo Switch",
+     "Game or accessory",
+     "Other"
+    ]
+   },
+   {
+    "key": "storage",
+    "label": "Storage",
+    "options": [
+     "128 GB",
+     "256 GB",
+     "512 GB",
+     "1 TB",
+     "2 TB"
+    ]
+   },
+   {
+    "key": "working",
+    "label": "Does it work?",
+    "options": [
+     "Works perfectly",
+     "Works, with a small fault",
+     "For repair or parts"
+    ],
+    "required": true
+   },
+   {
+    "key": "includes",
+    "label": "Comes with",
+    "options": [
+     "1 controller",
+     "2 controllers",
+     "Games",
+     "Cables",
+     "Box",
+     "Receipt"
+    ],
+    "many": true
+   },
+   {
+    "key": "warranty",
+    "label": "Warranty",
+    "options": [
+     "No warranty",
+     "Up to 3 months",
+     "4 to 12 months",
+     "More than a year"
+    ]
+   }
+  ],
+  "Solar & Power": [
+   {
+    "key": "kind",
+    "label": "What is it?",
+    "options": [
+     "Full solar kit",
+     "Solar panel",
+     "Inverter",
+     "Battery",
+     "Generator",
+     "Power bank",
+     "Other"
+    ]
+   },
+   {
+    "key": "brand",
+    "label": "Brand",
+    "placeholder": "e.g. Felicity"
+   },
+   {
+    "key": "power",
+    "label": "Power",
+    "placeholder": "e.g. 3 kVA or 450 W"
+   },
+   {
+    "key": "capacity",
+    "label": "Battery size",
+    "placeholder": "e.g. 200 Ah"
+   },
+   {
+    "key": "age",
+    "label": "Age",
+    "placeholder": "e.g. 1 year"
+   },
+   {
+    "key": "working",
+    "label": "Does it work?",
+    "options": [
+     "Works perfectly",
+     "Works, with a small fault",
+     "For repair or parts"
+    ],
+    "required": true
+   },
+   {
+    "key": "includes",
+    "label": "Comes with",
+    "options": [
+     "Cables",
+     "Mounting",
+     "Charge controller",
+     "Manual",
+     "Receipt"
+    ],
+    "many": true
+   },
+   {
+    "key": "warranty",
+    "label": "Warranty",
+    "options": [
+     "No warranty",
+     "Up to 3 months",
+     "4 to 12 months",
+     "More than a year"
+    ]
+   }
+  ],
+  "Accessories": [
+   {
+    "key": "brand",
+    "label": "Brand",
+    "placeholder": "e.g. Oraimo"
+   },
+   {
+    "key": "fits",
+    "label": "Works with",
+    "placeholder": "e.g. iPhone 11 and later"
+   },
+   {
+    "key": "working",
+    "label": "Does it work?",
+    "options": [
+     "Works perfectly",
+     "Works, with a small fault",
+     "For repair or parts"
+    ],
+    "required": true
+   },
+   {
+    "key": "warranty",
+    "label": "Warranty",
+    "options": [
+     "No warranty",
+     "Up to 3 months",
+     "4 to 12 months",
+     "More than a year"
+    ]
+   }
+  ],
+  "Sofas & Chairs": [
+   {
+    "key": "seats",
+    "label": "Seats",
+    "options": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7 or more"
+    ]
+   },
+   {
+    "key": "material",
+    "label": "Main material",
+    "options": [
+     "Wood",
+     "Metal",
+     "Fabric",
+     "Leather",
+     "Imitation leather",
+     "Glass",
+     "Plastic",
+     "Cane or rattan",
+     "Other"
+    ]
+   },
+   {
+    "key": "measurements",
+    "label": "Measurements",
+    "placeholder": "e.g. 200 x 90 x 80 cm"
+   },
+   {
+    "key": "assembly",
+    "label": "Assembly",
+    "options": [
+     "Ready to use",
+     "Needs putting together"
+    ]
+   },
+   {
+    "key": "delivery",
+    "label": "Delivery",
+    "options": [
+     "Buyer collects",
+     "Free delivery nearby",
+     "Delivery for a fee"
+    ]
+   }
+  ],
+  "Beds & Mattresses": [
+   {
+    "key": "bedsize",
+    "label": "Bed size",
+    "options": [
+     "Single",
+     "Three quarter",
+     "Double",
+     "Queen",
+     "King",
+     "Bunk bed",
+     "Cot"
+    ]
+   },
+   {
+    "key": "includes",
+    "label": "Comes with",
+    "options": [
+     "Frame",
+     "Mattress",
+     "Headboard",
+     "Drawers",
+     "Mosquito net"
+    ],
+    "many": true
+   },
+   {
+    "key": "material",
+    "label": "Main material",
+    "options": [
+     "Wood",
+     "Metal",
+     "Fabric",
+     "Leather",
+     "Imitation leather",
+     "Glass",
+     "Plastic",
+     "Cane or rattan",
+     "Other"
+    ]
+   },
+   {
+    "key": "measurements",
+    "label": "Measurements",
+    "placeholder": "e.g. 200 x 90 x 80 cm"
+   },
+   {
+    "key": "assembly",
+    "label": "Assembly",
+    "options": [
+     "Ready to use",
+     "Needs putting together"
+    ]
+   },
+   {
+    "key": "delivery",
+    "label": "Delivery",
+    "options": [
+     "Buyer collects",
+     "Free delivery nearby",
+     "Delivery for a fee"
+    ]
+   }
+  ],
+  "Tables & Desks": [
+   {
+    "key": "seats",
+    "label": "Seats",
+    "options": [
+     "1 or 2",
+     "4",
+     "6",
+     "8",
+     "10 or more"
+    ]
+   },
+   {
+    "key": "material",
+    "label": "Main material",
+    "options": [
+     "Wood",
+     "Metal",
+     "Fabric",
+     "Leather",
+     "Imitation leather",
+     "Glass",
+     "Plastic",
+     "Cane or rattan",
+     "Other"
+    ]
+   },
+   {
+    "key": "measurements",
+    "label": "Measurements",
+    "placeholder": "e.g. 200 x 90 x 80 cm"
+   },
+   {
+    "key": "includes",
+    "label": "Comes with",
+    "options": [
+     "Chairs",
+     "Drawers",
+     "Glass top"
+    ],
+    "many": true
+   },
+   {
+    "key": "assembly",
+    "label": "Assembly",
+    "options": [
+     "Ready to use",
+     "Needs putting together"
+    ]
+   },
+   {
+    "key": "delivery",
+    "label": "Delivery",
+    "options": [
+     "Buyer collects",
+     "Free delivery nearby",
+     "Delivery for a fee"
+    ]
+   }
+  ],
+  "Appliances": [
+   {
+    "key": "kind",
+    "label": "What is it?",
+    "options": [
+     "Fridge",
+     "Freezer",
+     "Cooker or stove",
+     "Washing machine",
+     "Microwave",
+     "Kettle",
+     "Iron",
+     "Fan",
+     "Air conditioner",
+     "Blender",
+     "Other"
+    ]
+   },
+   {
+    "key": "brand",
+    "label": "Brand",
+    "placeholder": "e.g. Defy"
+   },
+   {
+    "key": "capacity",
+    "label": "Size or capacity",
+    "placeholder": "e.g. 200 litres or 4 plates"
+   },
+   {
+    "key": "powered",
+    "label": "Runs on",
+    "options": [
+     "Electricity",
+     "Gas",
+     "Electricity and gas",
+     "Solar"
+    ]
+   },
+   {
+    "key": "working",
+    "label": "Does it work?",
+    "options": [
+     "Works perfectly",
+     "Works, with a small fault",
+     "For repair or parts"
+    ],
+    "required": true
+   },
+   {
+    "key": "age",
+    "label": "Age",
+    "placeholder": "e.g. 2 years"
+   },
+   {
+    "key": "warranty",
+    "label": "Warranty",
+    "options": [
+     "No warranty",
+     "Up to 3 months",
+     "4 to 12 months",
+     "More than a year"
+    ]
+   },
+   {
+    "key": "delivery",
+    "label": "Delivery",
+    "options": [
+     "Buyer collects",
+     "Free delivery nearby",
+     "Delivery for a fee"
+    ]
+   }
+  ],
+  "Kitchenware": [
+   {
+    "key": "material",
+    "label": "Main material",
+    "options": [
+     "Stainless steel",
+     "Aluminium",
+     "Cast iron",
+     "Non-stick",
+     "Glass",
+     "Ceramic",
+     "Plastic",
+     "Wood",
+     "Other"
+    ]
+   },
+   {
+    "key": "pieces",
+    "label": "Pieces in the set",
+    "placeholder": "e.g. 12"
+   },
+   {
+    "key": "delivery",
+    "label": "Delivery",
+    "options": [
+     "Buyer collects",
+     "Free delivery nearby",
+     "Delivery for a fee"
+    ]
+   }
+  ],
+  "Garden & Outdoor": [
+   {
+    "key": "material",
+    "label": "Main material",
+    "options": [
+     "Wood",
+     "Metal",
+     "Fabric",
+     "Leather",
+     "Imitation leather",
+     "Glass",
+     "Plastic",
+     "Cane or rattan",
+     "Other"
+    ]
+   },
+   {
+    "key": "measurements",
+    "label": "Measurements",
+    "placeholder": "e.g. 200 x 90 x 80 cm"
+   },
+   {
+    "key": "assembly",
+    "label": "Assembly",
+    "options": [
+     "Ready to use",
+     "Needs putting together"
+    ]
+   },
+   {
+    "key": "delivery",
+    "label": "Delivery",
+    "options": [
+     "Buyer collects",
+     "Free delivery nearby",
+     "Delivery for a fee"
+    ]
+   }
+  ]
+ },
+ "ratings": {
+  "seller": [
+   "Item as described",
+   "Kept to the price",
+   "Replied quickly",
+   "Turned up on time",
+   "Polite"
+  ],
+  "buyer": [
+   "Paid as agreed",
+   "Replied quickly",
+   "Turned up on time",
+   "Polite"
+  ],
+  "days": 14
  }
 }

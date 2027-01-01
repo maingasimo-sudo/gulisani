@@ -55,6 +55,7 @@ app.use('/api/images', require('./routes/images'));
 app.use('/api/documents', require('./routes/documents'));
 app.use('/api/adverts', require('./routes/adverts').router);
 app.use('/api/messages', require('./routes/messages'));
+app.use('/api/sales', require('./routes/sales'));
 app.use('/api/contacts', require('./routes/contacts'));
 app.use('/api/payments', require('./routes/payments'));
 app.use('/api/users', require('./routes/users'));

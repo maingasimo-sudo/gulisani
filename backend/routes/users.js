@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const pool = require('../config/db');
+const { ratingsFor, praiseFor } = require('../lib/ratings');
 const { requireUser, isAdmin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -10,7 +11,7 @@ const str = (v) => (typeof v === 'string' ? v.trim() : '');
 router.get('/profile/me', requireUser, async (req, res) => {
   const [[u]] = await pool.query(
     'SELECT id, username, email, full_name AS fullName, phone_number AS phoneNumber, created_at AS createdAt FROM users WHERE id = ?', [req.userId]);
-  res.json({ user: { ...u, isAdmin: isAdmin(req.user) } });
+  res.json({ user: { ...u, isAdmin: isAdmin(req.user), rating: (await ratingsFor([u.id]))[u.id] || null } });
 });
 
 router.put('/profile/update', requireUser, async (req, res) => {
@@ -47,7 +48,7 @@ router.get('/:userId/public', async (req, res) => {
   const [[u]] = await pool.query(
     'SELECT id, username, created_at AS createdAt FROM users WHERE id = ? AND deleted_at IS NULL', [req.params.userId]);
   if (!u) return res.status(404).json({ error: 'Seller not found' });
-  res.json({ seller: u });
+  res.json({ seller: { ...u, rating: (await ratingsFor([u.id]))[u.id] || null, praise: await praiseFor(u.id) } });
 });
 
 module.exports = router;

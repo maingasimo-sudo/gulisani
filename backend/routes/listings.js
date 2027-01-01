@@ -4,6 +4,7 @@ const catalog = require('../config/catalog.json');
 const mailer = require('../lib/mailer');
 const payments = require('../lib/payments');
 const { getSettings } = require('../lib/settings');
+const { ratingsFor } = require('../lib/ratings');
 const { requireUser, optionalUser, isAdmin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -33,8 +34,11 @@ const origin = (near) => {
   return point.length === 2 && point.every(Number.isFinite) ? point : null;
 };
 
-// Checks clothing stock. Returns { error } or { value: [{ size, colour, qty }] }.
-const checkStock = (input, subcategory) => {
+// Categories where sellers say how many they have
+const STOCKED = ['fashion', 'electronics', 'furniture'];
+
+// Checks stock. Returns { error } or { value: [{ size, colour, qty }] }.
+const checkStock = (input, subcategory, category) => {
   const seen = new Set();
   const value = [];
   for (const row of Array.isArray(input) ? input.slice(0, 200) : []) {
@@ -48,10 +52,25 @@ const checkStock = (input, subcategory) => {
   if (!value.length) return { error: 'Please say how many you have' };
   if (value.length > 100) return { error: 'That is too many sizes and colours for one ad. Please split it into two ads.' };
   if (catalog.sizes[subcategory] && value.some((v) => !v.size)) return { error: 'Please choose the sizes you have' };
-  if (subcategory !== 'Hair & Beauty' && value.some((v) => !v.colour)) return { error: 'Please choose the colours you have' };
+  if (category === 'fashion' && subcategory !== 'Hair & Beauty' && value.some((v) => !v.colour)) return { error: 'Please choose the colours you have' };
   return { value };
 };
 const readStock = (text) => { try { return JSON.parse(text) || null; } catch { return null; } };
+
+// Checks item details such as brand and storage against the list for that type of item.
+const checkSpecs = (input, subcategory) => {
+  const value = {};
+  for (const f of catalog.specs[subcategory] || []) {
+    const given = input && typeof input === 'object' ? input[f.key] : null;
+    let v = null;
+    if (f.many) { v = f.options.filter((o) => Array.isArray(given) && given.includes(o)); if (!v.length) v = null; }
+    else if (f.options) v = f.options.includes(given) ? given : null;
+    else v = str(given).slice(0, 60) || null;
+    if (f.required && !v) return { error: `Please answer: ${f.label}` };
+    if (v) value[f.key] = v;
+  }
+  return { value };
+};
 
 // Checks an ad. Returns { error } or { value }.
 const validate = (b) => {
@@ -80,8 +99,13 @@ const validate = (b) => {
   if (v.description.length < 10 || v.description.length > 5000) return { error: 'Please write a description of at least 10 characters' };
   if (!catalog.provinces.some((p) => p.towns.includes(v.location))) return { error: 'Please choose a town' };
   v.variants = null;
-  if (v.category === 'fashion') {
-    const stock = checkStock(b.variants, v.subcategory);
+  const specs = checkSpecs(b.specs, v.subcategory);
+  if (specs.error) return { error: specs.error };
+  const words = Object.values(specs.value).flat().filter((x) => x !== 'Other');
+  v.specs = words.length ? JSON.stringify(specs.value) : null;
+  v.spec_text = words.join(' ').slice(0, 1000) || null;
+  if (STOCKED.includes(v.category)) {
+    const stock = checkStock(b.variants, v.subcategory, v.category);
     if (stock.error) return { error: stock.error };
     v.variants = JSON.stringify(stock.value);
   }
@@ -146,7 +170,7 @@ router.get('/', optionalUser, async (req, res) => {
   const args = [];
   const add = (sql, ...a) => { where.push(sql); args.push(...a); };
   for (const word of str(q.search).split(/\s+/).filter(Boolean).slice(0, 6)) {
-    add('(l.title LIKE ? OR l.description LIKE ? OR l.subcategory LIKE ? OR l.employer LIKE ?)', like(word), like(word), like(word), like(word));
+    add('(l.title LIKE ? OR l.description LIKE ? OR l.subcategory LIKE ? OR l.employer LIKE ? OR l.spec_text LIKE ?)', ...Array(5).fill(like(word)));
   }
   if (str(q.category)) add('l.category = ?', str(q.category));
   if (str(q.subcategory)) add('l.subcategory = ?', str(q.subcategory));
@@ -201,9 +225,9 @@ router.get('/', optionalUser, async (req, res) => {
 
 router.get('/user/my-listings', requireUser, async (req, res) => {
   const [rows] = await pool.query(
-    `SELECT ${CARD}, l.views, l.review_note, (SELECT MAX(expiry_date) FROM bump_subscriptions b WHERE b.listing_id = l.id AND b.status = 'active' AND b.expiry_date > NOW()) AS bumpExpiry
+    `SELECT ${CARD}, l.views, l.review_note, l.variants, (SELECT MAX(expiry_date) FROM bump_subscriptions b WHERE b.listing_id = l.id AND b.status = 'active' AND b.expiry_date > NOW()) AS bumpExpiry
      FROM listings l WHERE l.seller_id = ? AND l.status <> 'removed' ORDER BY l.created_at DESC`, [req.userId]);
-  res.json({ listings: rows.map(card) });
+  res.json({ listings: rows.map(card).map((l) => ({ ...l, variants: readStock(l.variants) })) });
 });
 
 router.get('/user/favourites', requireUser, async (req, res) => {
@@ -218,6 +242,7 @@ router.get('/:id', optionalUser, async (req, res) => {
     `SELECT l.*, ${BUMPED} AS isBumped, u.username AS sellerName, u.created_at AS sellerSince, (u.phone_number IS NOT NULL) AS sellerHasPhone,
       (SELECT COUNT(*) FROM listings x WHERE x.seller_id = l.seller_id AND x.status = 'active') AS sellerAds
      FROM listings l JOIN users u ON u.id = l.seller_id WHERE l.id = ? AND l.status <> 'removed'`, [req.params.id]);
+  if (l) l.sellerRating = (await ratingsFor([l.seller_id]))[l.seller_id] || null;
   const mine = l && (l.seller_id === req.userId || isAdmin(req.user));
   if (!l || (!['active', 'sold'].includes(l.status) && !mine)) return res.status(404).json({ error: 'Ad not found' });
   if (!mine) { delete l.proof_type; delete l.review_note; }
@@ -232,7 +257,7 @@ router.get('/:id', optionalUser, async (req, res) => {
     // Keep updated_at as it is: a view is not an edit.
     await pool.query('UPDATE listings SET views = views + 1, updated_at = updated_at WHERE id = ?', [l.id]);
   }
-  res.json({ listing: { ...l, variants: readStock(l.variants), isBumped: !!l.isBumped, sellerHasPhone: !!l.sellerHasPhone, isFavourite,
+  res.json({ listing: { ...l, variants: readStock(l.variants), specs: readStock(l.specs), spec_text: undefined, isBumped: !!l.isBumped, sellerHasPhone: !!l.sellerHasPhone, isFavourite,
     files: files.map((f) => ({ ...f, url: `/api/images/${f.id}` })),
     images: images.length ? images.map((i) => `/api/images/${i.id}`) : (l.image_url ? [l.image_url] : []) } });
 });
@@ -281,6 +306,7 @@ router.patch('/:id/status', requireUser, async (req, res) => {
   if (!l) return;
   if (!['active', 'sold'].includes(req.body.status)) return res.status(400).json({ error: 'Unknown status' });
   if (!['active', 'sold'].includes(l.status)) return res.status(400).json({ error: 'This ad is still waiting for approval' });
+  if (req.body.status === 'active' && STOCKED.includes(l.category) && !readStock(l.variants)?.length) return res.status(400).json({ error: 'You have none left. Choose Edit to add more, then make it live again.' });
   await pool.query('UPDATE listings SET status = ? WHERE id = ?', [req.body.status, l.id]);
   res.json({ status: req.body.status });
 });

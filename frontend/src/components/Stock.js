@@ -7,7 +7,7 @@ export const EMPTY_STOCK = { sizes: [], colours: [], qty: {} };
 const key = (size, colour) => `${size || ''}|${colour || ''}`;
 const unique = (list) => [...new Set(list.filter(Boolean))];
 const combos = ({ sizes, colours }) => (sizes.length ? sizes : [null]).flatMap((size) => (colours.length ? colours : [null]).map((colour) => ({ size, colour })));
-const name = ({ size, colour }) => [size, colour].filter(Boolean).join(', ') || 'How many you have';
+const name = ({ size, colour }) => [size, colour].filter(Boolean).join(', ') || 'Quantity';
 
 export const fromVariants = (rows) => ({
   sizes: unique((rows || []).map((r) => r.size)), colours: unique((rows || []).map((r) => r.colour)),
@@ -34,16 +34,17 @@ const Chips = ({ label, options, chosen, onToggle, other }) => {
   );
 };
 
-export const StockEditor = ({ subcategory, stock, onChange }) => {
+export const StockEditor = ({ subcategory, stock, onChange, needColour }) => {
   const sizes = catalog.sizes[subcategory];
   const toggle = (field) => (v) => onChange({ ...stock, [field]: stock[field].includes(v) ? stock[field].filter((x) => x !== v) : [...stock[field], v] });
-  const ready = (!sizes || stock.sizes.length > 0) && (subcategory === 'Hair & Beauty' || stock.colours.length > 0);
+  const ready = (!sizes || stock.sizes.length > 0) && (!needColour || stock.colours.length > 0);
   const rows = combos(stock);
+  const colours = <Chips label={needColour ? 'Colours you have' : 'Colours'} options={Object.keys(catalog.colours)} chosen={stock.colours} onToggle={toggle('colours')} other="Another colour" />;
   return (
     <fieldset className="stock"><legend>{sizes ? 'Sizes, colours and quantity' : 'Colours and quantity'}</legend>
       {sizes && <Chips label="Sizes you have" options={sizes} chosen={stock.sizes} onToggle={toggle('sizes')} other="Another size, e.g. Waist 32" />}
-      <Chips label={subcategory === 'Hair & Beauty' ? 'Colours you have (optional)' : 'Colours you have'} options={Object.keys(catalog.colours)} chosen={stock.colours} onToggle={toggle('colours')} other="Another colour" />
-      {ready && <div><b>How many of each?</b>{rows.length > 1 && <small>Put 0 if you do not have that one.</small>}
+      {needColour ? colours : <details open={stock.colours.length > 0}><summary>Add colours (optional)</summary>{colours}</details>}
+      {ready && <div><b>{rows.length > 1 ? 'How many of each?' : 'How many do you have?'}</b>{rows.length > 1 && <small>Put 0 if you do not have that one.</small>}
         <div className="stock-rows">{rows.map((c) => { const k = key(c.size, c.colour); return (
           <label key={k}><span><Swatch colour={c.colour} />{name(c)}</span><input type="number" min="0" max="9999" step="1" required inputMode="numeric" value={stock.qty[k] ?? 1} onChange={(e) => onChange({ ...stock, qty: { ...stock.qty, [k]: e.target.value } })} /></label>); })}</div></div>}
     </fieldset>
@@ -52,7 +53,9 @@ export const StockEditor = ({ subcategory, stock, onChange }) => {
 
 // What the buyer has picked so far, and whether it is complete
 export const useChoice = (listing) => {
-  const rows = listing.variants || [];
+  // A single item with nothing to choose needs no picker.
+  const all = listing.variants || [];
+  const rows = all.length === 1 && all[0].qty === 1 && !all[0].size ? [] : all;
   const sizes = unique(rows.map((r) => r.size));
   const colours = unique(rows.map((r) => r.colour));
   const [choice, setChoice] = useState({ size: sizes.length === 1 ? sizes[0] : null, colour: colours.length === 1 ? colours[0] : null, qty: 1 });
