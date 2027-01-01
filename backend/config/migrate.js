@@ -112,6 +112,9 @@ const COLUMNS = [
   ['listings', 'variants', 'TEXT NULL'], // clothing stock: [{ size, colour, qty }]
   ['listings', 'specs', 'TEXT NULL'], // item details: { brand: 'HP', includes: ['Charger'] }
   ['listings', 'spec_text', 'VARCHAR(1000) NULL'], // the same, as plain words for search
+  ['ratings', 'reported_at', 'DATETIME NULL'],
+  ['ratings', 'report_note', 'VARCHAR(300) NULL'],
+  ['ratings', 'removed_at', 'DATETIME NULL'],
   ['messages', 'sale_id', 'INT NULL'],
   ['listings', 'pay_period', 'VARCHAR(10) NULL'],
   ['listing_images', 'filename', 'VARCHAR(150) NULL'],

@@ -3,7 +3,7 @@
 const pool = require('../config/db');
 const { days } = require('../config/catalog.json').ratings;
 
-const VISIBLE = `s.status = 'done' AND (s.created_at < DATE_SUB(NOW(), INTERVAL ${days} DAY)
+const VISIBLE = `r.removed_at IS NULL AND s.status = 'done' AND (s.created_at < DATE_SUB(NOW(), INTERVAL ${days} DAY)
   OR EXISTS (SELECT 1 FROM ratings o WHERE o.sale_id = r.sale_id AND o.rater_id <> r.rater_id))`;
 
 // { userId: { stars: 4.8, count: 12 } }. Each person counts once, however often they trade together.

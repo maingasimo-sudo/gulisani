@@ -16,13 +16,19 @@ const SaleCard = ({ sale, chat, onChange }) => {
     if (!window.confirm(chat.selling ? 'Undo this sale? The item goes back on sale.' : 'Tell the seller this sale did not happen?')) return;
     try { await API.post(`/sales/${sale.id}/cancel`); await onChange(); } catch (e) { setError(errorText(e)); }
   };
+  const report = async () => {
+    const note = window.prompt(`What is unfair about the rating ${chat.otherName} gave you?`);
+    if (!note?.trim()) return;
+    try { await API.post(`/sales/${sale.id}/report-rating`, { note }); await onChange(); } catch (e) { setError(errorText(e)); }
+  };
   const what = [sale.qty > 1 ? `${sale.qty} x` : '', [sale.size, sale.colour].filter(Boolean).join(', ')].filter(Boolean).join(' ');
   if (sale.status !== 'done') return <div className="sale"><p>{chat.category === 'services' ? 'Job' : 'Sale'} cancelled{what && ` (${what})`}</p></div>;
   return (
     <div className="sale">
       <p><b>{chat.category === 'services' ? 'Job done' : chat.selling ? `Sold to ${chat.otherName}` : `Bought from ${chat.otherName}`}</b>{what && `: ${what}`}</p>
-      {sale.myStars ? <p>You gave {chat.otherName} {sale.myStars} out of 5. {sale.theirStars ? `They gave you ${sale.theirStars} out of 5.` : 'It shows once they rate you too, or after 14 days.'}</p>
+      {sale.myStars ? <p>You gave {chat.otherName} {sale.myStars} out of 5. {sale.myRemoved && 'Our team removed this rating. '}{sale.theirRemoved ? 'Our team removed the rating they gave you.' : sale.theirStars ? `They gave you ${sale.theirStars} out of 5.` : 'It shows once they rate you too, or after 14 days.'}</p>
         : <>{sale.theyRated && <p>{chat.otherName} has rated you. Rate them to see it.</p>}<RateBox sale={sale} name={chat.otherName} rating={chat.selling ? 'buyer' : 'seller'} onDone={onChange} /></>}
+      {sale.theirStars && !sale.theirRemoved && (sale.theirReported ? <p className="hint">You reported this rating. Our team will look at it.</p> : <button type="button" className="link" onClick={report}>Report an unfair rating</button>)}
       {sale.canCancel && <button type="button" className="link" onClick={cancel}>{chat.selling ? 'Undo this sale' : 'This is wrong'}</button>}
       <ErrorNote>{error}</ErrorNote>
     </div>

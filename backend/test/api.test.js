@@ -239,6 +239,22 @@ test('gulisani', async (t) => {
     assert.equal((await call('POST', `/api/sales/${wrong}/cancel`, { token: other })).status, 200, 'a buyer can say it never happened');
     assert.equal((await thread(seller, chat2)).conversation.rating, null, 'and its rating goes');
     assert.equal((await ad()).variants.length, 2, 'and the stock comes back');
+    // Reporting and removing an unfair rating
+    const flag = (token, note = 'This did not happen') => call('POST', `/api/sales/${sale}/report-rating`, { token, body: { note } });
+    assert.equal((await flag(other)).status, 404); assert.equal((await flag(buyer, ' ')).status, 400);
+    assert.equal((await flag(buyer)).status, 201); assert.equal((await flag(buyer)).status, 409, 'once');
+    assert.ok(await mailed('boss@example.com', 'Someone reported an unfair rating'));
+    assert.equal((await call('GET', '/api/admin/ratings', { token: buyer })).status, 403);
+    const listed = (await call('GET', '/api/admin/ratings', { token: boss })).data.ratings;
+    assert.equal(listed[0].reportNote, 'This did not happen'); assert.equal(listed[0].stars, 2);
+    const decide = (d, token = boss) => call('POST', `/api/admin/ratings/${sale}/${listed[0].raterId}/${d}`, { token });
+    assert.equal((await decide('remove', seller)).status, 403);
+    assert.equal((await decide('remove')).status, 200);
+    assert.equal((await thread(seller)).conversation.rating, null, 'a removed rating no longer counts');
+    assert.equal((await thread(buyer)).sales[0].theirRemoved, true);
+    assert.equal((await rate(seller, { stars: 1 })).status, 409, 'and cannot simply be given again');
+    await decide('restore');
+    assert.deepEqual((await thread(seller)).conversation.rating, { stars: 2, count: 1 });
     // A second good sale to the same person still counts as one person
     const again = (await sell(seller, { conversationId: chat, colour: 'Red' })).data.saleId;
     await rate(buyer, { stars: 3 }, again); await rate(seller, { stars: 2 }, again);

@@ -21,6 +21,8 @@ router.get('/overview', async (req, res) => {
     (SELECT COUNT(*) FROM listings WHERE status = 'active') AS ads,
     (SELECT COUNT(*) FROM listings WHERE status = 'pending') AS pending,
     (SELECT COUNT(DISTINCT listing_id) FROM reports WHERE status = 'open') AS reports,
+    (SELECT COUNT(*) FROM ratings WHERE reported_at IS NOT NULL AND removed_at IS NULL AND report_note IS NOT NULL) AS ratings,
+    (SELECT COUNT(*) FROM sales WHERE status = 'done') AS sales,
     (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'completed') AS revenue,
     (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'completed' AND completed_at > DATE_SUB(NOW(), INTERVAL 30 DAY)) AS revenue30`);
   const [activity] = await pool.query(
@@ -124,6 +126,34 @@ router.get('/payments', async (req, res) => {
     `SELECT p.id, p.feature, p.subscription_type AS plan, p.amount, p.status, p.transaction_ref AS ref, p.created_at, u.username
      FROM payments p JOIN users u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 200`);
   res.json({ payments: rows });
+});
+
+// Ratings: reported ones first. The note is cleared once the team has decided.
+router.get('/ratings', async (req, res) => {
+  const s = str(req.query.search);
+  const [rows] = await pool.query(
+    `SELECT r.sale_id AS saleId, r.rater_id AS raterId, r.stars, r.tags, r.created_at, r.report_note AS reportNote, r.removed_at AS removedAt,
+      a.username AS rater, b.username AS rated, l.title, sa.status AS saleStatus
+     FROM ratings r JOIN sales sa ON sa.id = r.sale_id JOIN listings l ON l.id = sa.listing_id
+     JOIN users a ON a.id = r.rater_id JOIN users b ON b.id = r.rated_id
+     WHERE (? = '' OR a.username LIKE ? OR b.username LIKE ?)
+     ORDER BY (r.report_note IS NOT NULL AND r.removed_at IS NULL) DESC, r.created_at DESC LIMIT 200`, [s, `%${s}%`, `%${s}%`]);
+  res.json({ ratings: rows.map((r) => ({ ...r, tags: JSON.parse(r.tags) })) });
+});
+
+// decision: remove, restore, or keep (dismisses the report)
+router.post('/ratings/:saleId/:raterId/:decision', async (req, res) => {
+  const { saleId, raterId, decision } = req.params;
+  const change = { remove: 'removed_at = NOW()', restore: 'removed_at = NULL, report_note = NULL', keep: 'report_note = NULL' }[decision];
+  if (!change) return res.status(400).json({ error: 'Unknown decision' });
+  const [[r]] = await pool.query(
+    `SELECT r.stars, r.rated_id, r.rater_id, a.username AS rater, b.username AS rated FROM ratings r
+     JOIN users a ON a.id = r.rater_id JOIN users b ON b.id = r.rated_id WHERE r.sale_id = ? AND r.rater_id = ?`, [saleId, raterId]);
+  if (!r) return res.status(404).json({ error: 'Rating not found' });
+  if ([r.rated_id, r.rater_id].includes(req.userId)) return res.status(403).json({ error: 'This rating is about you, so someone else on the team must decide' });
+  await pool.query(`UPDATE ratings SET ${change} WHERE sale_id = ? AND rater_id = ?`, [saleId, raterId]);
+  await log(req, { remove: 'Removed rating', restore: 'Restored rating', keep: 'Kept reported rating' }[decision], `${r.stars} stars from ${r.rater} to ${r.rated}`);
+  return res.json({ message: 'Done' });
 });
 
 // Paid adverts

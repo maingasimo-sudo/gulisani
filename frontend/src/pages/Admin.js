@@ -7,7 +7,7 @@ import { ago, categoryName, day } from '../helpers';
 import { Photo, Price } from '../components/ListingCard';
 import { Empty, ErrorNote, Field, Loading } from '../components/Common';
 
-const TABS = [['', 'Overview'], ['property', 'Property approvals'], ['reports', 'Reports'], ['ads', 'Ads'], ['users', 'People'], ['adverts', 'Adverts'], ['payments', 'Payments'], ['settings', 'Prices']];
+const TABS = [['', 'Overview'], ['property', 'Property approvals'], ['reports', 'Reports'], ['ratings', 'Ratings'], ['ads', 'Ads'], ['users', 'People'], ['adverts', 'Adverts'], ['payments', 'Payments'], ['settings', 'Prices']];
 const FEATURE = { bump: 'Bump', contact_reveal: 'Seller contacts', early_access: 'Early access' };
 const PLAN = { weekly: '1 week', biweekly: '2 weeks', monthly: '30 days' };
 
@@ -30,9 +30,10 @@ const Overview = () => {
     <div className="todo">
       <Link to="/admin/property" className={s.pending ? 'panel due' : 'panel'}><b>{s.pending}</b>property {s.pending === 1 ? 'ad' : 'ads'} to approve</Link>
       <Link to="/admin/reports" className={s.reports ? 'panel due' : 'panel'}><b>{s.reports}</b>reported {s.reports === 1 ? 'ad' : 'ads'} to check</Link>
+      <Link to="/admin/ratings" className={s.ratings ? 'panel due' : 'panel'}><b>{s.ratings}</b>reported {s.ratings === 1 ? 'rating' : 'ratings'} to check</Link>
     </div>
     <dl className="panel stats">
-      <dt>Live ads</dt><dd>{s.ads}</dd><dt>People</dt><dd>{s.users} ({s.newUsers} joined this week)</dd>
+      <dt>Live ads</dt><dd>{s.ads}</dd><dt>Sales marked</dt><dd>{s.sales}</dd><dt>People</dt><dd>{s.users} ({s.newUsers} joined this week)</dd>
       <dt>Earned in the last 30 days</dt><dd>{kwacha(s.revenue30)}</dd><dt>Earned in total</dt><dd>{kwacha(s.revenue)}</dd>
     </dl>
     <h2>What the team has done</h2>
@@ -84,6 +85,23 @@ const Reports = () => {
       <article key={r.id} className="panel"><h2><Link to={`/listing/${r.listingId}`}>{r.title}</Link></h2>
         <p><b>{r.reason}</b>{r.details && `: ${r.details}`}</p><p className="hint">Sold by {r.seller}. Reported by {r.reporter}, {ago(r.created_at).toLowerCase()}.</p>
         <div className="actions"><button className="btn plain danger" onClick={() => act(() => API.post(`/admin/listings/${r.listingId}/remove`))}>Take the ad down</button><button className="btn plain" onClick={() => act(() => API.post(`/admin/listings/${r.listingId}/keep`))}>Keep the ad</button></div></article>))}</>);
+};
+
+const Ratings = () => {
+  const [q, setQ] = useState('');
+  const { data, error, act } = useData(`/admin/ratings?search=${encodeURIComponent(q)}`);
+  const decide = (r, d, ask) => (!ask || window.confirm(ask)) && act(() => API.post(`/admin/ratings/${r.saleId}/${r.raterId}/${d}`));
+  return (<><p>Remove a rating only if it is fake, abusive, or about a sale that never happened. A low score on its own is not a reason. Each decision is recorded on the Overview page.</p>
+    <Search onSearch={setQ} label="Name of either person" /><ErrorNote>{error}</ErrorNote>
+    {!data ? <Loading /> : !data.ratings.length ? <Empty title="No ratings yet" text="They appear here after sellers mark items as sold." /> : data.ratings.map((r) => (
+      <article key={`${r.saleId}-${r.raterId}`} className={r.reportNote && !r.removedAt ? 'panel due' : 'panel'}>
+        <h2>{r.rater} gave {r.rated} {r.stars} out of 5</h2>
+        <p>{r.title}{r.tags.length > 0 && `. ${r.tags.join(', ')}`}</p>
+        {r.reportNote && <p><b>{r.rated} says:</b> {r.reportNote}</p>}
+        <p className="hint">{ago(r.created_at)}{r.removedAt && ', removed by the team'}</p>
+        <div className="actions">{r.removedAt ? <button className="btn plain" onClick={() => decide(r, 'restore')}>Put it back</button>
+          : <><button className="btn plain danger" onClick={() => decide(r, 'remove', `Remove this ${r.stars} star rating?`)}>Remove rating</button>{r.reportNote && <button className="btn plain" onClick={() => decide(r, 'keep')}>Keep rating</button>}</>}</div>
+      </article>))}</>);
 };
 
 const Ads = () => {
@@ -172,7 +190,7 @@ const Admin = () => {
   useEffect(() => { API.get('/admin/overview').then((r) => { setIsOwner(r.data.isOwner); setAllowed(true); }).catch(() => setAllowed(false)); }, [user.id]);
   if (allowed === null) return <Loading />;
   if (!allowed) return <Empty title="This page is for the Gulisani team" to="/" action="Go to the home page" />;
-  const Page = { '': Overview, property: Property, reports: Reports, ads: Ads, users: People, adverts: Adverts, payments: Payments, settings: Settings }[tab] || Overview;
+  const Page = { '': Overview, property: Property, reports: Reports, ratings: Ratings, ads: Ads, users: People, adverts: Adverts, payments: Payments, settings: Settings }[tab] || Overview;
   return (
     <div className="wrap admin"><h1>Admin</h1>
       <nav className="admin-tabs" aria-label="Admin">{TABS.map(([k, n]) => <NavLink key={k} end to={`/admin${k && `/${k}`}`}>{n}</NavLink>)}</nav>

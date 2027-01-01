@@ -33,8 +33,9 @@ export const Terms = () => (
     <h2>Your ads</h2><p>Only advertise what you have the right to sell or let, and describe it honestly. You may not advertise stolen or fake goods, weapons, illegal drugs, prescription medicine, protected wildlife or anything else that is against the law. We can edit, refuse or remove any ad, and suspend accounts that break these terms.</p>
     <h2>Property ads</h2><p>You must show a document that supports your right to advertise the property. Our team reviews it before the ad goes live. Approval is not a guarantee of ownership and does not replace your own checks.</p>
     <h2>Paid features</h2><p>Bumped ads, seller contacts and early access last for the time shown when you pay. They do not renew by themselves. Paid adverts are always labelled.</p>
-    <h2>Ratings</h2><p>After a sale, the buyer and the seller can each rate the other from 1 to 5. Be honest, and never offer or take anything for a rating. We can remove ratings that are fake or unfair.</p>
+    <h2>Ratings</h2><p>After a sale, the buyer and the seller can each rate the other from 1 to 5. Be honest, and never offer or take anything for a rating. If a rating is fake or unfair, choose “Report an unfair rating” in the chat. Our team can remove it.</p>
     <h2>Responsibility</h2><p>We work to keep Gulisani safe but cannot promise that every ad or user is genuine. Nothing here removes rights you have under Zambian law.</p>
+    <h2>The law that applies</h2><p>These terms, and your use of Gulisani, are governed by the laws of the Republic of Zambia. If we cannot settle a dispute by talking, the courts of Zambia will decide it.</p>
     <Reach />
   </Page>
 );
@@ -46,6 +47,7 @@ export const Privacy = () => (
     <h2>Who sees what</h2><p>Anyone can see your ads, the name you choose and your average rating. People you message see your messages. Buyers who pay for contact access can see your email and phone number.</p>
     <h2>Your location</h2><p>If you sort by nearest, your browser asks first. We use a rough position to sort that search and do not save it.</p>
     <h2>Companies that help us</h2><p>Our web host stores the site and its data. Payments are handled by a payment company. We do not sell your details.</p>
+    <h2>Your rights</h2><p>The Data Protection Act, 2021 of Zambia gives you rights over your details. You can ask us for a copy of what we hold about you, or to correct or delete it. Write to us at the address below.</p>
     <h2>Your choices</h2><p>You can change your details or close your account at any time from the Account page. Closing it deletes your ads, photos and documents and removes your name, email and phone number. Messages you sent stay with the person who received them.</p>
     <Reach />
   </Page>

@@ -106,6 +106,23 @@ router.post('/:id/rate', guard(async (req, res) => {
   return res.status(201).json({ message: 'Thank you' });
 }));
 
+// Tell the team that a rating you were given is unfair
+router.post('/:id/report-rating', guard(async (req, res) => {
+  const s = await findSale(req.params.id, req.userId);
+  const note = typeof req.body.note === 'string' ? req.body.note.trim().slice(0, 300) : '';
+  if (!note) return res.status(400).json({ error: 'Please say what is unfair about it' });
+  // You can only report a rating you are able to see.
+  const [[mine]] = await pool.query(
+    `SELECT 1 AS yes FROM sales s WHERE s.id = ? AND (s.created_at < DATE_SUB(NOW(), INTERVAL ? DAY)
+      OR EXISTS (SELECT 1 FROM ratings r WHERE r.sale_id = s.id AND r.rater_id = ?))`, [s.id, catalog.ratings.days, req.userId]);
+  const [r] = mine ? await pool.query(
+    'UPDATE ratings SET reported_at = NOW(), report_note = ? WHERE sale_id = ? AND rated_id = ? AND reported_at IS NULL AND removed_at IS NULL',
+    [note, s.id, req.userId]) : [{ affectedRows: 0 }];
+  if (!r.affectedRows) return res.status(409).json({ error: 'There is no rating to report, or you have already reported it' });
+  mailer.tellOwners('Someone reported an unfair rating', `${req.user.username} says a rating is unfair.\n\n${process.env.SITE_URL || 'https://gulisani.com'}/admin/ratings`);
+  return res.status(201).json({ message: 'Thank you. Our team will look at it.' });
+}));
+
 // Either person can undo a sale that did not happen, until the buyer has rated it. Its ratings go and the stock comes back.
 router.post('/:id/cancel', guard(async (req, res) => {
   await inTransaction(async (conn) => {

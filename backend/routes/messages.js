@@ -78,8 +78,11 @@ router.get('/:id', async (req, res) => {
     `SELECT s.id, s.size, s.colour, s.qty, s.status, s.created_at > DATE_SUB(NOW(), INTERVAL 14 DAY) AS recent,
       (SELECT stars FROM ratings r WHERE r.sale_id = s.id AND r.rater_id = ?) AS myStars,
       (SELECT stars FROM ratings r WHERE r.sale_id = s.id AND r.rater_id <> ?) AS theirStars,
+      (SELECT removed_at IS NOT NULL FROM ratings r WHERE r.sale_id = s.id AND r.rater_id = ?) AS myRemoved,
+      (SELECT removed_at IS NOT NULL FROM ratings r WHERE r.sale_id = s.id AND r.rater_id <> ?) AS theirRemoved,
+      (SELECT reported_at IS NOT NULL FROM ratings r WHERE r.sale_id = s.id AND r.rater_id <> ?) AS theirReported,
       EXISTS (SELECT 1 FROM ratings r WHERE r.sale_id = s.id AND r.rater_id = s.buyer_id) AS buyerRated
-     FROM sales s WHERE s.conversation_id = ?`, [req.userId, req.userId, conv.id]);
+     FROM sales s WHERE s.conversation_id = ?`, [req.userId, req.userId, req.userId, req.userId, req.userId, conv.id]);
   const ratings = await ratingsFor([info.otherId]);
   let variants = null;
   if (selling) { try { variants = JSON.parse(info.variants); } catch { /* no stock list */ } }
@@ -90,6 +93,7 @@ router.get('/:id', async (req, res) => {
       id: s.id, size: s.size, colour: s.colour, qty: s.qty, status: s.status, myStars: s.myStars,
       theyRated: s.theirStars !== null,
       theirStars: s.myStars !== null || !s.recent ? s.theirStars : null, // hidden until you have rated too
+      myRemoved: !!s.myRemoved, theirRemoved: !!s.theirRemoved, theirReported: !!s.theirReported,
       canCancel: s.status === 'done' && !s.buyerRated && !!s.recent,
     })),
   });
