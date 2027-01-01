@@ -49,7 +49,8 @@ const home = async () => {
     title: 'Gulisani | Buy and sell in Zambia', url: '/',
     description: 'Free classified ads across Zambia. Buy and sell cars, phones, furniture and more, find houses to rent, plots and jobs near you.',
     data: { '@context': 'https://schema.org', '@graph': [
-      { '@type': 'Organization', '@id': `${site()}/#org`, name: 'Gulisani', url: `${site()}/`, logo: `${site()}/icon-512.png` },
+      { '@type': 'Organization', '@id': `${site()}/#org`, name: 'Gulisani', url: `${site()}/`, logo: `${site()}/icon-512.png`, email: catalog.contact.email, telephone: catalog.contact.phone,
+        address: { '@type': 'PostalAddress', streetAddress: `${catalog.contact.street}, ${catalog.contact.area}`, addressLocality: catalog.contact.city, addressCountry: 'ZM' } },
       { '@type': 'WebSite', name: 'Gulisani', url: `${site()}/`, publisher: { '@id': `${site()}/#org` } }] },
     body: `<h1>Buy and sell anything, anywhere in Zambia</h1>${categoryLinks()}<h2>Latest ads</h2>${links(rows)}`,
   });
@@ -124,6 +125,7 @@ const listing = async (id) => {
 };
 
 const INFO = {
+  '/contact': ['Contact us | Gulisani', 'How to reach Gulisani in Lusaka by email, phone or post.'],
   '/safety': ['Stay safe when buying and selling | Gulisani', 'How to buy, sell and rent safely in Zambia: meeting in public, checking payments, and checking property before you pay.'],
   '/terms': ['Terms of use | Gulisani', 'The rules for using Gulisani.'],
   '/privacy': ['Privacy notice | Gulisani', 'What Gulisani keeps about you, who can see it, and your choices.'],
@@ -140,7 +142,7 @@ const other = (url) => {
 const sitemap = async () => {
   const [ads] = await pool.query("SELECT id, COALESCE(updated_at, created_at) AS changed FROM listings WHERE status = 'active' ORDER BY id DESC LIMIT 40000");
   const [groups] = await pool.query("SELECT category, subcategory, location FROM listings WHERE status = 'active' GROUP BY category, subcategory, location");
-  const pages = new Set(['/', '/browse', '/safety', '/terms', '/privacy']);
+  const pages = new Set(['/', '/browse', '/contact', '/safety', '/terms', '/privacy']);
   const add = (p) => pages.add(`/browse?${new URLSearchParams(p)}`);
   for (const g of groups) {
     add({ category: g.category });

@@ -1,8 +1,18 @@
 import React from 'react';
-import { useSite } from '../context/SiteContext';
+import { Link } from 'react-router-dom';
+import ContactDetails from '../components/ContactDetails';
 
 const Page = ({ title, children }) => <div className="wrap narrow"><article className="panel prose"><h1>{title}</h1>{children}</article></div>;
-const Reach = () => { const { supportEmail } = useSite(); return supportEmail ? <p>Questions? Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.</p> : null; };
+const Reach = () => <><h2>Contact us</h2><ContactDetails /></>;
+
+export const Contact = () => (
+  <Page title="Contact us">
+    <ContactDetails />
+    <h2>Problem with an ad?</h2><p>Open the ad and choose “Report this ad”. Our team will look at it.</p>
+    <h2>Question about an item?</h2><p>Message the seller from their ad. We do not own or hold the items on Gulisani.</p>
+    <h2>Worried about a deal?</h2><p>Read <Link to="/safety">how to stay safe</Link> before you pay anyone.</p>
+  </Page>
+);
 
 export const Safety = () => (
   <Page title="Stay safe on Gulisani">

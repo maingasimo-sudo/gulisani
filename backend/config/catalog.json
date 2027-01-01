@@ -1,4 +1,14 @@
 {
+ "contact": {
+  "name": "Gulisani",
+  "street": "Plot No. 27, Kapatamoyo Road",
+  "area": "Avondale",
+  "city": "Lusaka",
+  "country": "Zambia",
+  "phone": "+260972955387",
+  "phoneText": "+260 972 955 387",
+  "email": "support@gulisani.com"
+ },
  "categories": [
   {
    "key": "vehicles",

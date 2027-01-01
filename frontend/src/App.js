@@ -16,7 +16,7 @@ import Account from './pages/Account';
 import Payment from './pages/Payment';
 import Seller from './pages/Seller';
 import { Login, Signup, Forgot, Reset } from './pages/Auth';
-import { Safety, Terms, Privacy } from './pages/Info';
+import { Safety, Terms, Privacy, Contact } from './pages/Info';
 
 const Admin = lazy(() => import('./pages/Admin'));
 const locked = (page) => <NeedLogin>{page}</NeedLogin>;
@@ -51,6 +51,7 @@ const App = () => (
           <Route path="/forgot-password" element={<Forgot />} />
           <Route path="/reset-password" element={<Reset />} />
           <Route path="/safety" element={<Safety />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="*" element={<Empty title="Page not found" text="The link may be old or mistyped." to="/" action="Go to the home page" />} />

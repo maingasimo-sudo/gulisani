@@ -246,6 +246,8 @@ test('gulisani', async (t) => {
     assert.ok(data.includes('og:title') && !data.includes('<script>x'));
     assert.equal((await call('GET', '/browse')).status, 200);
     assert.equal((await call('GET', '/no-such-page')).status, 404);
+    assert.ok((await call('GET', '/contact')).data.includes('<title>Contact us'));
+    assert.ok((await call('GET', '/')).data.includes('Kapatamoyo Road'));
     assert.equal((await call('GET', '/listing/99999')).status, 404);
     assert.ok((await call('GET', '/admin')).data.includes('noindex'));
     assert.ok((await call('GET', '/browse?search=x')).data.includes('noindex'));
