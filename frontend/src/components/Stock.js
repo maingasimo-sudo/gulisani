@@ -34,16 +34,16 @@ const Chips = ({ label, options, chosen, onToggle, other }) => {
   );
 };
 
-export const StockEditor = ({ subcategory, stock, onChange, needColour }) => {
+export const StockEditor = ({ category, subcategory, stock, onChange, needColour }) => {
   const sizes = catalog.sizes[subcategory];
   const toggle = (field) => (v) => onChange({ ...stock, [field]: stock[field].includes(v) ? stock[field].filter((x) => x !== v) : [...stock[field], v] });
   const ready = (!sizes || stock.sizes.length > 0) && (!needColour || stock.colours.length > 0);
   const rows = combos(stock);
-  const colours = <Chips label={needColour ? 'Colours you have' : 'Colours'} options={Object.keys(catalog.colours)} chosen={stock.colours} onToggle={toggle('colours')} other="Another colour" />;
+  const colours = <Chips label={needColour ? 'Colours you have' : 'Colours you have (optional)'} options={catalog.colourSets[category]} chosen={stock.colours} onToggle={toggle('colours')} other="Another colour" />;
   return (
     <fieldset className="stock"><legend>{sizes ? 'Sizes, colours and quantity' : 'Colours and quantity'}</legend>
       {sizes && <Chips label="Sizes you have" options={sizes} chosen={stock.sizes} onToggle={toggle('sizes')} other="Another size, e.g. Waist 32" />}
-      {needColour ? colours : <details open={stock.colours.length > 0}><summary>Add colours (optional)</summary>{colours}</details>}
+      {colours}
       {ready && <div><b>{rows.length > 1 ? 'How many of each?' : 'How many do you have?'}</b>{rows.length > 1 && <small>Put 0 if you do not have that one.</small>}
         <div className="stock-rows">{rows.map((c) => { const k = key(c.size, c.colour); return (
           <label key={k}><span><Swatch colour={c.colour} />{name(c)}</span><input type="number" min="0" max="9999" step="1" required inputMode="numeric" value={stock.qty[k] ?? 1} onChange={(e) => onChange({ ...stock, qty: { ...stock.qty, [k]: e.target.value } })} /></label>); })}</div></div>}

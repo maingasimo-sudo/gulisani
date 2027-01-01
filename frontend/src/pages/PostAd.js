@@ -112,7 +112,7 @@ const PostAd = () => {
           <textarea required minLength="10" maxLength="5000" rows="6" value={form.description} onChange={(e) => set({ description: e.target.value })} /></Field>
         {!noCondition && <Field label="Condition"><select value={form.condition} onChange={(e) => set({ condition: e.target.value })}><option value="">Not sure</option><option value="new">Brand new</option><option value="used">Used</option></select></Field>}
         <SpecFields subcategory={form.subcategory} specs={form.specs} onChange={(specs) => set({ specs })} />
-        {stocked && form.subcategory && <StockEditor subcategory={form.subcategory} needColour={fashion && form.subcategory !== 'Hair & Beauty'} stock={form.stock} onChange={(stock) => set({ stock })} />}
+        {stocked && form.subcategory && <StockEditor category={form.category} subcategory={form.subcategory} needColour={fashion && form.subcategory !== 'Hair & Beauty'} stock={form.stock} onChange={(stock) => set({ stock })} />}
         {job ? <div className="two">
           <Field label="Pay/Salary in kwacha (optional)"><input type="number" min="1" max="99999999" step="0.01" inputMode="decimal" value={form.price} onChange={(e) => set({ price: e.target.value })} /></Field>
           <Field label="Paid per"><select value={form.payPeriod} onChange={(e) => set({ payPeriod: e.target.value })}>{catalog.payPeriods.map((p) => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</select></Field>
