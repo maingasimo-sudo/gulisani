@@ -168,6 +168,23 @@ test('gulisani', async (t) => {
     assert.equal((await call('GET', `/api/listings/${car}`)).data.listing.files.length, 0, 'PDFs are for job ads only');
     for (const x of [r.data.listingId, noPay.data.listingId, car]) await call('DELETE', `/api/listings/${x}`, { token: seller });
   });
+  await t.test('clothing stock', async () => {
+    const shirt = { title: 'Cotton T-shirts', category: 'fashion', subcategory: "Men's Clothing", description: 'New cotton shirts in bulk', location: 'Lusaka', price: 150, priceType: 'fixed' };
+    const post = (variants) => call('POST', '/api/listings', { token: seller, body: { ...shirt, variants } });
+    assert.equal((await post()).status, 400);
+    assert.equal((await post([{ colour: 'Black', qty: 1 }])).status, 400, 'size needed');
+    assert.equal((await post([{ size: 'M', qty: 1 }])).status, 400, 'colour needed');
+    assert.equal((await post([{ size: 'M', colour: 'Black', qty: 1.5 }])).status, 400);
+    assert.equal((await post([{ size: 'M', colour: 'Black', qty: 0 }])).status, 400);
+    const r = await post([{ size: 'M', colour: 'Black', qty: 3, extra: 1 }, { size: 'L', colour: 'Red', qty: 2 }, { size: 'L', colour: 'Black', qty: 0 }]);
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+    const read = async () => (await call('GET', `/api/listings/${r.data.listingId}`)).data.listing.variants;
+    assert.deepEqual(await read(), [{ size: 'M', colour: 'Black', qty: 3 }, { size: 'L', colour: 'Red', qty: 2 }]);
+    await call('PUT', `/api/listings/${r.data.listingId}`, { token: seller, body: { ...shirt, variants: [{ size: 'M', colour: 'Black', qty: 1 }] } });
+    assert.deepEqual(await read(), [{ size: 'M', colour: 'Black', qty: 1 }]);
+    assert.equal((await call('GET', `/api/listings/${id}`)).data.listing.variants, null, 'other ads have none');
+    await call('DELETE', `/api/listings/${r.data.listingId}`, { token: seller });
+  });
   await t.test('messages stay between the two people', async () => {
     assert.equal((await call('POST', `/api/messages/listing/${id}`, { token: seller, body: { body: 'hi' } })).status, 400);
     conv = (await call('POST', `/api/messages/listing/${id}`, { token: buyer, body: { body: 'Is it available?' } })).data.conversationId;

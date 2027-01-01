@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { ago, categoryName, month } from '../helpers';
 import Icon from '../components/Icon';
 import Plans from '../components/Plans';
+import { ChoicePicker, stockSummary, useChoice } from '../components/Stock';
 import Advert, { useAdvert } from '../components/Advert';
 import ListingCard, { Photo, Price } from '../components/ListingCard';
 import { Empty, ErrorNote, Loading } from '../components/Common';
@@ -43,13 +44,16 @@ const Contact = ({ l }) => {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const next = `/login?next=/listing/${l.id}`;
+  const picked = useChoice(l);
+  useEffect(() => { setError(''); }, [picked.choice]);
 
   const send = async (e) => {
     e.preventDefault();
     if (!user) return navigate(next);
+    if (picked.missing) return setError(picked.missing);
     setBusy(true); setError('');
     try {
-      const { data } = await API.post(`/messages/listing/${l.id}`, { body });
+      const { data } = await API.post(`/messages/listing/${l.id}`, { body: [picked.line, body].filter(Boolean).join('\n') });
       return navigate(`/messages/${data.conversationId}`);
     } catch (err) { setError(errorText(err)); setBusy(false); return undefined; }
   };
@@ -64,11 +68,14 @@ const Contact = ({ l }) => {
   const digits = contact?.phone?.replace(/\D/g, '').replace(/^0/, '260');
   return (
     <div className="panel">
+      {picked.rows.length > 0 && <><h2>Choose what you want</h2><ChoicePicker state={picked} /></>}
       <h2>Message {l.sellerName}</h2>
+      {picked.line && <p className="notice">{picked.line}</p>}
       <form onSubmit={send}>
         <textarea aria-label="Your message" rows="3" maxLength="2000" value={body} onChange={(e) => setBody(e.target.value)} required />
         <button className="btn blue full" disabled={busy}><Icon name="chat" size={20} />Send message</button>
       </form>
+      <ErrorNote>{error}</ErrorNote>
       <p className="hint">Messaging is free.</p>
       {contact ? (
         <div className="contact">
@@ -77,7 +84,6 @@ const Contact = ({ l }) => {
           <a className="btn plain full" href={`mailto:${contact.email}`}>{contact.email}</a>
         </div>
       ) : <button className="btn plain full" onClick={reveal}><Icon name="phone" size={20} />{l.sellerHasPhone ? 'See phone number and email' : 'See email address'}</button>}
-      <ErrorNote>{error}</ErrorNote>
       {buying && <Plans feature="contact_reveal" onClose={() => setBuying(false)} />}
     </div>
   );
@@ -169,6 +175,8 @@ const ListingDetail = () => {
             {l.subcategory && <><dt>{l.category === 'jobs' ? 'Contract type' : 'Type'}</dt><dd>{l.subcategory}</dd></>}
             {l.item_condition && <><dt>Condition</dt><dd>{l.item_condition === 'new' ? 'Brand new' : 'Used'}</dd></>}
             {l.category === 'property' && l.status === 'active' && <><dt>Proof</dt><dd>Our team has seen a document for this property</dd></>}
+            {l.variants && <>{stockSummary(l.variants).sizes && <><dt>Sizes</dt><dd>{stockSummary(l.variants).sizes}</dd></>}
+              {stockSummary(l.variants).colours && <><dt>Colours</dt><dd>{stockSummary(l.variants).colours}</dd></>}<dt>In stock</dt><dd>{stockSummary(l.variants).total}</dd></>}
             {l.work_mode && <><dt>Location</dt><dd>{l.work_mode}</dd></>}
             {l.address && <><dt>Address</dt><dd>{l.address}</dd></>}
             <dt>Ad number</dt><dd>{l.id}</dd>

@@ -33,6 +33,26 @@ const origin = (near) => {
   return point.length === 2 && point.every(Number.isFinite) ? point : null;
 };
 
+// Checks clothing stock. Returns { error } or { value: [{ size, colour, qty }] }.
+const checkStock = (input, subcategory) => {
+  const seen = new Set();
+  const value = [];
+  for (const row of Array.isArray(input) ? input.slice(0, 200) : []) {
+    const size = str(row?.size).slice(0, 20) || null;
+    const colour = str(row?.colour).slice(0, 20) || null;
+    const qty = Number(row?.qty);
+    const key = `${size}|${colour}`.toLowerCase();
+    if (!Number.isInteger(qty) || qty < 0 || qty > 9999) return { error: 'Please enter a whole number for each quantity' };
+    if (qty > 0 && !seen.has(key)) { seen.add(key); value.push({ size, colour, qty }); }
+  }
+  if (!value.length) return { error: 'Please say how many you have' };
+  if (value.length > 100) return { error: 'That is too many sizes and colours for one ad. Please split it into two ads.' };
+  if (catalog.sizes[subcategory] && value.some((v) => !v.size)) return { error: 'Please choose the sizes you have' };
+  if (subcategory !== 'Hair & Beauty' && value.some((v) => !v.colour)) return { error: 'Please choose the colours you have' };
+  return { value };
+};
+const readStock = (text) => { try { return JSON.parse(text) || null; } catch { return null; } };
+
 // Checks an ad. Returns { error } or { value }.
 const validate = (b) => {
   const cat = catalog.categories.find((c) => c.key === b.category);
@@ -59,6 +79,12 @@ const validate = (b) => {
   if (!cat) return { error: 'Please choose a category' };
   if (v.description.length < 10 || v.description.length > 5000) return { error: 'Please write a description of at least 10 characters' };
   if (!catalog.provinces.some((p) => p.towns.includes(v.location))) return { error: 'Please choose a town' };
+  v.variants = null;
+  if (v.category === 'fashion') {
+    const stock = checkStock(b.variants, v.subcategory);
+    if (stock.error) return { error: stock.error };
+    v.variants = JSON.stringify(stock.value);
+  }
   v.proof_type = null;
   if (v.category === 'property') {
     if (!catalog.proofTypes.includes(b.proofType)) return { error: 'Please choose what proof you have for this property' };
@@ -206,7 +232,7 @@ router.get('/:id', optionalUser, async (req, res) => {
     // Keep updated_at as it is: a view is not an edit.
     await pool.query('UPDATE listings SET views = views + 1, updated_at = updated_at WHERE id = ?', [l.id]);
   }
-  res.json({ listing: { ...l, isBumped: !!l.isBumped, sellerHasPhone: !!l.sellerHasPhone, isFavourite,
+  res.json({ listing: { ...l, variants: readStock(l.variants), isBumped: !!l.isBumped, sellerHasPhone: !!l.sellerHasPhone, isFavourite,
     files: files.map((f) => ({ ...f, url: `/api/images/${f.id}` })),
     images: images.length ? images.map((i) => `/api/images/${i.id}`) : (l.image_url ? [l.image_url] : []) } });
 });

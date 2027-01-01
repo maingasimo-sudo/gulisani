@@ -97,6 +97,7 @@ const COLUMNS = [
   ['listings', 'employer', 'VARCHAR(100) NULL'],
   ['listings', 'work_mode', 'VARCHAR(20) NULL'],
   ['listings', 'address', 'VARCHAR(200) NULL'],
+  ['listings', 'variants', 'TEXT NULL'], // clothing stock: [{ size, colour, qty }]
   ['listings', 'pay_period', 'VARCHAR(10) NULL'],
   ['listing_images', 'filename', 'VARCHAR(150) NULL'],
   ['listings', 'views', 'INT NOT NULL DEFAULT 0'],

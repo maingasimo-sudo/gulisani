@@ -518,5 +518,71 @@
   "day",
   "hour",
   "year"
- ]
+ ],
+ "sizes": {
+  "Women's Clothing": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL",
+   "3XL",
+   "4XL",
+   "One size"
+  ],
+  "Men's Clothing": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL",
+   "3XL",
+   "4XL",
+   "One size"
+  ],
+  "Children & Baby": [
+   "0-3 months",
+   "3-6 months",
+   "6-12 months",
+   "1-2 years",
+   "3-4 years",
+   "5-6 years",
+   "7-8 years",
+   "9-10 years",
+   "11-12 years",
+   "13-14 years"
+  ],
+  "Shoes": [
+   "UK 3",
+   "UK 4",
+   "UK 5",
+   "UK 6",
+   "UK 7",
+   "UK 8",
+   "UK 9",
+   "UK 10",
+   "UK 11",
+   "UK 12"
+  ]
+ },
+ "colours": {
+  "Black": "#111111",
+  "White": "#FFFFFF",
+  "Grey": "#8A8F98",
+  "Navy": "#1B2A4E",
+  "Blue": "#2F6FDE",
+  "Green": "#2E8B57",
+  "Red": "#CC2B2B",
+  "Pink": "#F08DB2",
+  "Purple": "#7B4BB7",
+  "Orange": "#F28C28",
+  "Yellow": "#F4D03F",
+  "Brown": "#7A4B2A",
+  "Beige": "#DCC9A3",
+  "Gold": "#C9A227",
+  "Silver": "#C0C5CC",
+  "Multicolour": "conic-gradient(#CC2B2B,#F4D03F,#2E8B57,#2F6FDE,#7B4BB7,#CC2B2B)"
+ }
 }
