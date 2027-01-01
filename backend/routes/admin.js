@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../config/db');
 const mailer = require('../lib/mailer');
+const { sendReset } = require('../lib/resets');
 const { getSettings, saveSettings } = require('../lib/settings');
 const { requireAdmin, isAdmin, isOwner } = require('../middleware/auth');
 
@@ -110,6 +111,22 @@ router.post('/users/:id/suspend', async (req, res) => {
     suspend ? ['suspended', u.id, 'active'] : ['active', u.id, 'suspended']);
   await log(req, suspend ? 'Suspended user' : 'Restored user', `#${u.id} ${u.username}`);
   res.json({ message: 'Done' });
+});
+
+// Helps someone who cannot get in. The link goes to their own email: the team never sees it.
+router.post('/users/:id/reset', async (req, res) => {
+  const u = await findUser(req, res);
+  if (!u) return;
+  if (!mailer.enabled()) return res.status(503).json({ error: 'Email is not switched on' });
+  const sent = await sendReset(u);
+  await log(req, 'Sent password reset', `#${u.id} ${u.username}`);
+  return sent ? res.json({ message: 'Sent' }) : res.status(502).json({ error: `The email to ${u.email} could not be sent. The Emails page says why.` });
+});
+
+router.get('/emails', async (req, res) => {
+  const s = str(req.query.search);
+  const [emails] = await pool.query("SELECT id, email, subject, result, detail, created_at FROM email_log WHERE (? = '' OR email LIKE ?) ORDER BY id DESC LIMIT 200", [s, `%${s}%`]);
+  res.json({ emails });
 });
 
 router.post('/users/:id/role', ownerOnly, async (req, res) => {

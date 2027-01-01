@@ -62,11 +62,18 @@ export const Signup = () => {
 };
 
 export const Forgot = () => {
-  const [note, setNote] = useState('');
-  const { error, busy, submit } = useSubmit(async (f) => setNote((await API.post('/auth/forgot', f)).data.message));
+  const [sentTo, setSentTo] = useState('');
+  const { supportEmail } = useSite();
+  const { error, busy, submit } = useSubmit(async (f) => { await API.post('/auth/forgot', f); setSentTo(f.email); });
   return (
     <div className="wrap tiny"><form className="panel form" onSubmit={submit}><h1>Reset your password</h1>
-      {note ? <p className="notice">{note}</p> : <><Field label="Email"><input type="email" name="email" required /></Field><ErrorNote>{error}</ErrorNote><button className="btn blue full" disabled={busy}>Send reset link</button></>}
+      {sentTo ? <>
+        <p className="notice">If <b>{sentTo}</b> has a Gulisani account, a reset link is on its way.</p>
+        <div className="prose"><h2>Nothing after a few minutes?</h2>
+          <ul><li>Look in your spam or junk folder for an email from support@gulisani.com.</li><li>Check the address above for spelling mistakes.</li><li>You may have signed up with a different email. Try that one.</li></ul>
+          {supportEmail && <p>Still stuck? Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a> and we will help.</p>}</div>
+        <button type="button" className="btn plain full" onClick={() => setSentTo('')}>Try again</button>
+      </> : <><Field label="Email" hint="The one you signed up with."><input type="email" name="email" required autoComplete="email" /></Field><ErrorNote>{error}</ErrorNote><button className="btn blue full" disabled={busy}>Send reset link</button></>}
     </form></div>
   );
 };
@@ -78,6 +85,6 @@ export const Reset = () => {
   return (
     <div className="wrap tiny"><form className="panel form" onSubmit={submit}><h1>Choose a new password</h1>
       <Field label="New password" hint="At least 8 characters."><input type="password" name="password" required minLength="8" maxLength="72" autoComplete="new-password" /></Field>
-      <ErrorNote>{error}</ErrorNote><button className="btn blue full" disabled={busy}>Save password</button></form></div>
+      <ErrorNote>{error}</ErrorNote>{error.includes('expired') && <p><Link to="/forgot-password">Send me a new link</Link></p>}<button className="btn blue full" disabled={busy}>Save password</button></form></div>
   );
 };

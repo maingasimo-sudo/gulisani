@@ -42,7 +42,7 @@ export const Terms = () => (
 
 export const Privacy = () => (
   <Page title="Privacy notice">
-    <h2>What we keep</h2><p>Your name, email, password (scrambled so nobody can read it), phone number if you add one, your ads and photos, your messages, your reports, your sales and the ratings you give and receive, and a record of payments. We never receive your card number or mobile money PIN.</p>
+    <h2>What we keep</h2><p>Your name, email, password (scrambled so nobody can read it), phone number if you add one, your ads and photos, your messages, your reports, your sales and the ratings you give and receive, and a record of payments. For 30 days we also keep a list of the emails we sent or were asked to send: the address, the subject and whether it went, but not what it said. We never receive your card number or mobile money PIN.</p>
     <h2>Property documents</h2><p>If you advertise a property, we keep the document you send so our team can check it. Only our team can open it. It is deleted when you delete the ad or close your account.</p>
     <h2>Who sees what</h2><p>Anyone can see your ads, the name you choose and your average rating. People you message see your messages. Buyers who pay for contact access can see your email and phone number.</p>
     <h2>Your location</h2><p>If you sort by nearest, your browser asks first. We use a rough position to sort that search and do not save it.</p>

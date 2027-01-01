@@ -78,7 +78,7 @@ test('gulisani', async (t) => {
   for (let i = 0; i < 40; i += 1) { try { if ((await call('GET', '/api/health')).data.database === 'ok') break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 250)); }
   t.after(() => { provider.close(); mailServer.close(); sql.end(); setTimeout(() => process.exit(), 200); });
 
-  const [boss, seller, buyer] = [await join('Boss'), await join('Seller'), await join('Buyer')];
+  let [boss, seller, buyer] = [await join('Boss'), await join('Seller'), await join('Buyer')];
   let id; let house; let conv;
 
   await t.test('old ads survive the upgrade, and upgrading twice is safe', async () => {
@@ -149,6 +149,23 @@ test('gulisani', async (t) => {
     assert.ok(await mailed('seller@example.com', 'Your property ad is live'));
     await call('POST', '/api/auth/forgot', { body: { email: 'buyer@example.com' } });
     assert.ok(await mailed('buyer@example.com', 'Reset your Gulisani password'));
+    // Ask again: both links must work until one is used
+    await call('POST', '/api/auth/forgot', { body: { email: 'Buyer@Example.com ' } });
+    await call('POST', '/api/auth/forgot', { body: { email: 'stranger@example.com' } });
+    const tokens = () => mail.filter((m) => m.includes('To: buyer@example.com') && m.includes('reset-password')).map((m) => m.replace(/=\r\n/g, '').match(/token=(?:3D)?([0-9a-f]{64})/)[1]);
+    for (let i = 0; i < 40 && tokens().length < 2; i += 1) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(tokens().length, 2);
+    const [older, newer] = tokens();
+    const reset = (token, password) => call('POST', '/api/auth/reset', { body: { token, password } });
+    assert.equal((await reset(older, 'short')).status, 400);
+    assert.equal((await reset(older, 'password1')).status, 200, 'the first email still works');
+    assert.equal((await reset(newer, 'password3')).status, 400, 'and then every link is used up');
+    const back = await call('POST', '/api/auth/login', { body: { email: 'buyer@example.com', password: 'password1' } });
+    assert.equal(back.status, 200); buyer = back.data.token;
+    const logged = (await call('GET', '/api/admin/emails?search=stranger', { token: boss })).data.emails;
+    assert.equal(logged[0].result, 'no account');
+    assert.equal((await call('GET', '/api/admin/emails', { token: seller })).status, 403);
+    assert.ok(!JSON.stringify((await call('GET', '/api/admin/emails', { token: boss })).data).includes('token='), 'links are never shown to the team');
   });
   await t.test('jobs', async () => {
     const pdf = (await call('POST', '/api/images?name=advert.pdf', { token: seller, raw: Buffer.from('%PDF-1.4 job description'), type: 'application/pdf' })).data;

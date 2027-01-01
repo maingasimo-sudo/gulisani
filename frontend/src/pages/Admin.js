@@ -7,7 +7,7 @@ import { ago, categoryName, day } from '../helpers';
 import { Photo, Price } from '../components/ListingCard';
 import { Empty, ErrorNote, Field, Loading } from '../components/Common';
 
-const TABS = [['', 'Overview'], ['property', 'Property approvals'], ['reports', 'Reports'], ['ratings', 'Ratings'], ['ads', 'Ads'], ['users', 'People'], ['adverts', 'Adverts'], ['payments', 'Payments'], ['settings', 'Prices']];
+const TABS = [['', 'Overview'], ['property', 'Property approvals'], ['reports', 'Reports'], ['ratings', 'Ratings'], ['ads', 'Ads'], ['users', 'People'], ['emails', 'Emails'], ['adverts', 'Adverts'], ['payments', 'Payments'], ['settings', 'Prices']];
 const FEATURE = { bump: 'Bump', contact_reveal: 'Seller contacts', early_access: 'Early access' };
 const PLAN = { weekly: '1 week', biweekly: '2 weeks', monthly: '30 days' };
 
@@ -120,8 +120,18 @@ const People = ({ isOwner }) => {
     <Search onSearch={setQ} label="Name or email" /><ErrorNote>{error}</ErrorNote>
     {!data ? <Loading /> : <Table head={['Name', 'Email', 'Phone', 'Joined', 'Live ads', 'Role', '']}>{data.users.map((u) => (
       <tr key={u.id}><td>{u.username}</td><td>{u.email}</td><td>{u.phone}</td><td>{day(u.created_at)}</td><td>{u.ads}</td><td>{u.suspended_at ? 'suspended' : u.role}</td>
-        <td>{u.role === 'user' && <button className="link danger" onClick={() => window.confirm(u.suspended_at ? `Restore ${u.username}?` : `Suspend ${u.username} and hide their ads?`) && act(() => API.post(`/admin/users/${u.id}/suspend`, { suspend: !u.suspended_at }))}>{u.suspended_at ? 'Restore' : 'Suspend'}</button>}
+        <td>{!u.suspended_at && <button className="link" onClick={() => window.confirm(`Email ${u.username} a password reset link?`) && act(() => API.post(`/admin/users/${u.id}/reset`))}>Send password reset</button>}{u.role === 'user' && <button className="link danger" onClick={() => window.confirm(u.suspended_at ? `Restore ${u.username}?` : `Suspend ${u.username} and hide their ads?`) && act(() => API.post(`/admin/users/${u.id}/suspend`, { suspend: !u.suspended_at }))}>{u.suspended_at ? 'Restore' : 'Suspend'}</button>}
           {isOwner && u.role !== 'owner' && !u.suspended_at && <button className="link" onClick={() => window.confirm(u.role === 'admin' ? `Remove ${u.username} from your team?` : `Give ${u.username} access to this admin page?`) && act(() => API.post(`/admin/users/${u.id}/role`, { role: u.role === 'admin' ? 'user' : 'admin' }))}>{u.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>}</td></tr>))}</Table>}</>);
+};
+
+const RESULT = { sent: 'Sent', failed: 'Failed', 'no account': 'No account with this email' };
+const Emails = () => {
+  const [q, setQ] = useState('');
+  const { data, error } = useData(`/admin/emails?search=${encodeURIComponent(q)}`);
+  return (<><p>Use this when someone says an email did not arrive. “Sent” means it left Gulisani, so ask them to check spam. “No account” means they signed up with a different email. Kept for 30 days.</p>
+    <Search onSearch={setQ} label="Email address" /><ErrorNote>{error}</ErrorNote>
+    {!data ? <Loading /> : !data.emails.length ? <Empty title="No emails found" /> : <Table head={['When', 'To', 'About', 'Result']}>{data.emails.map((m) => (
+      <tr key={m.id}><td>{ago(m.created_at)}</td><td>{m.email}</td><td>{m.subject}</td><td>{RESULT[m.result]}{m.detail && <><br /><small>{m.detail}</small></>}</td></tr>))}</Table>}</>);
 };
 
 const Adverts = () => {
@@ -190,7 +200,7 @@ const Admin = () => {
   useEffect(() => { API.get('/admin/overview').then((r) => { setIsOwner(r.data.isOwner); setAllowed(true); }).catch(() => setAllowed(false)); }, [user.id]);
   if (allowed === null) return <Loading />;
   if (!allowed) return <Empty title="This page is for the Gulisani team" to="/" action="Go to the home page" />;
-  const Page = { '': Overview, property: Property, reports: Reports, ratings: Ratings, ads: Ads, users: People, adverts: Adverts, payments: Payments, settings: Settings }[tab] || Overview;
+  const Page = { '': Overview, property: Property, reports: Reports, ratings: Ratings, ads: Ads, users: People, emails: Emails, adverts: Adverts, payments: Payments, settings: Settings }[tab] || Overview;
   return (
     <div className="wrap admin"><h1>Admin</h1>
       <nav className="admin-tabs" aria-label="Admin">{TABS.map(([k, n]) => <NavLink key={k} end to={`/admin${k && `/${k}`}`}>{n}</NavLink>)}</nav>

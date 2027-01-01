@@ -43,6 +43,8 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+// Shows a visitor the address we see for them, to check that limits are counted per person
+app.get('/api/whoami', (req, res) => res.set('Cache-Control', 'no-store').json({ ip: req.ip, chain: req.headers['x-forwarded-for'] || null }));
 app.use('/api', async (req, res, next) => { await prepare(); next(); });
 app.get('/api/config', async (req, res) => {
   const { prices, earlyAccess } = await getSettings();

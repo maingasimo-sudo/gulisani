@@ -85,6 +85,11 @@ const TABLES = [
     stars TINYINT NOT NULL, tags VARCHAR(500) NOT NULL DEFAULT '[]',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (sale_id, rater_id), INDEX idx_rated (rated_id))`,
+  // What happened to each email, so the team can help someone who says nothing arrived. Kept for 30 days.
+  `CREATE TABLE IF NOT EXISTS email_log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(100) NOT NULL, subject VARCHAR(150) NOT NULL, result VARCHAR(20) NOT NULL, detail VARCHAR(300) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_email_time (created_at))`,
   `CREATE TABLE IF NOT EXISTS settings (name VARCHAR(40) PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS admin_log (
     id INT AUTO_INCREMENT PRIMARY KEY,

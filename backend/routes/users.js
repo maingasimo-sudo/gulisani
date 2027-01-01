@@ -38,6 +38,7 @@ router.post('/profile/delete', requireUser, async (req, res) => {
   await pool.query('DELETE FROM property_documents WHERE user_id = ?', [id]);
   await pool.query('DELETE FROM favourites WHERE user_id = ?', [id]);
   await pool.query('DELETE FROM password_resets WHERE user_id = ?', [id]);
+  await pool.query('DELETE FROM email_log WHERE email = (SELECT email FROM users WHERE id = ?)', [id]);
   await pool.query(
     'UPDATE users SET username = ?, email = ?, password = ?, full_name = NULL, phone_number = NULL, profile_picture = NULL, deleted_at = NOW() WHERE id = ?',
     [`Closed account ${id}`, `closed-${id}-${crypto.randomUUID()}@invalid`, 'closed', id]);

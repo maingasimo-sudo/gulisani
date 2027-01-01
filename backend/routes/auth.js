@@ -1,14 +1,13 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { rateLimit } = require('express-rate-limit');
 const pool = require('../config/db');
 const mailer = require('../lib/mailer');
+const { SUBJECT, scramble, sendReset } = require('../lib/resets');
 const { isAdmin } = require('../middleware/auth');
 
 const router = express.Router();
-const siteUrl = () => process.env.SITE_URL || 'https://gulisani.com';
 const limit = (max) => rateLimit({
   windowMs: 15 * 60 * 1000, limit: max, standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many attempts. Please wait 15 minutes and try again.' },
@@ -55,21 +54,16 @@ router.post('/login', limit(20), async (req, res) => {
 
 router.post('/forgot', limit(5), async (req, res) => {
   if (!mailer.enabled()) return res.status(503).json({ error: 'Password reset by email is not available yet.' });
-  const [[user]] = await pool.query('SELECT id, email FROM users WHERE email = ? AND deleted_at IS NULL', [text(req.body.email).toLowerCase()]);
-  if (user) {
-    const token = crypto.randomBytes(32).toString('hex');
-    const hash = crypto.createHash('sha256').update(token).digest('hex');
-    await pool.query('DELETE FROM password_resets WHERE user_id = ? OR expires_at < NOW()', [user.id]);
-    await pool.query('INSERT INTO password_resets VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))', [hash, user.id]);
-    mailer.send(user.email, 'Reset your Gulisani password',
-      `Use this link to choose a new password. It works for one hour.\n\n${siteUrl()}/reset-password?token=${token}\n\nIf you did not ask for this, you can ignore this email.`);
-  }
+  const email = text(req.body.email).toLowerCase();
+  const [[user]] = await pool.query('SELECT id, email, username FROM users WHERE email = ? AND deleted_at IS NULL', [email]);
+  // Not awaited, so the answer takes as long whether or not the account exists.
+  (user ? sendReset(user) : mailer.record(email, SUBJECT, 'no account')).catch((err) => console.error('Reset failed:', err.message));
   res.json({ message: 'If that email has an account, a reset link is on its way.' });
 });
 
 router.post('/reset', limit(10), async (req, res) => {
   if (badPassword(req.body.password)) return res.status(400).json({ error: 'Your password must be at least 8 characters' });
-  const hash = crypto.createHash('sha256').update(text(req.body.token)).digest('hex');
+  const hash = scramble(text(req.body.token));
   const [[row]] = await pool.query('SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > NOW()', [hash]);
   if (!row) return res.status(400).json({ error: 'This link has expired. Please ask for a new one.' });
   await pool.query('UPDATE users SET password = ?, password_changed_at = NOW() WHERE id = ?', [await bcrypt.hash(req.body.password, 10), row.user_id]);
